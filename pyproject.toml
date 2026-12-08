@@ -18,6 +18,9 @@ dependencies = [
     "pypdfium2>=4.30",
     "pillow>=10",
     "ezdxf>=1.3",
+    "pdfplumber>=0.11",
+    "numpy>=1.26",
+    "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
@@ -41,6 +44,7 @@ packages = ["src/boc_khoi_luong"]
 
 [dependency-groups]
 dev = [
+    "matplotlib>=3.8",
     "pytest>=9.1.1",
 ]
 

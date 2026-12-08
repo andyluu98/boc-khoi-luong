@@ -128,13 +128,13 @@ def kiem_cau_truc(data: Any) -> dict[str, Any]:
         raise LoiDuAn(f"{TEN_TEP} thiếu 'phien_ban_schema'.")
     if version > SCHEMA:
         raise LoiDuAn(f"{TEN_TEP} được tạo bởi phiên bản mới hơn (schema {version}). Cập nhật boc-khoi-luong.")
-    for key in ("ban_ve", "hang_muc", "phep_do", "lich_su"):
+    for key in ("ban_ve", "hang_muc", "phep_do", "lich_su", "de_xuat"):
         if not isinstance(data.get(key, []), list):
             raise LoiDuAn(f"Mục '{key}' trong {TEN_TEP} phải là danh sách.")
         data.setdefault(key, [])
     data.setdefault("ban_sua", 0)
     data.setdefault("ten", "du-an")
-    ids = [x.get("id") for key in ("ban_ve", "hang_muc", "phep_do") for x in data[key]]
+    ids = [x.get("id") for key in ("ban_ve", "hang_muc", "phep_do", "de_xuat") for x in data[key]]
     if len(ids) != len(set(ids)) or any(not isinstance(i, str) for i in ids):
         raise LoiDuAn(f"{TEN_TEP} có mã (id) trùng hoặc thiếu. Khôi phục bản trong _backup/.")
     return data
@@ -595,6 +595,122 @@ def sua_phep_do(thu_muc: str | os.PathLike, ma: str, thay_doi: dict[str, Any], n
         return {**ket_qua_phep_do(data, pd), "truoc_khi_sua": cu}
 
     return sua_du_an(thu_muc, _sua, "sua_phep_do", nguon, ban_sua)
+
+
+# ---------------------------------------------------------------- đề xuất chờ duyệt (bóc tự động)
+#
+# Kết quả của các công cụ bóc tự động (đếm ký hiệu, tìm phòng, đếm cửa, vật liệu sàn...) không vào
+# thẳng bảng khối lượng. Chúng nằm trong data["de_xuat"] như nét bút chì: giao diện vẽ nét đứt,
+# tong_hop bỏ qua. Người duyệt (bấm trên giao diện, hoặc nói rõ với Claude) thì mới thành phép đo.
+
+TRUONG_DE_XUAT = ("cong_cu", "do_tin_cay", "ly_do", "diem_nghi_ngo", "chi_tiet")
+
+
+def _ma_de_xuat_moi(data: dict[str, Any]) -> str:
+    data["so_de_xuat"] = int(data.get("so_de_xuat", 0)) + 1
+    return f"dx{data['so_de_xuat']}"
+
+
+def ket_qua_de_xuat(data: dict[str, Any], dx: dict[str, Any]) -> dict[str, Any]:
+    """Đề xuất kèm khối lượng tính thử (chưa tính vào tổng hợp)."""
+    out = ket_qua_phep_do(data, dx)
+    out["trang_thai"] = "cho_duyet"
+    return out
+
+
+def them_de_xuat(thu_muc: str | os.PathLike, ds: list[dict[str, Any]], cong_cu: str, mo_ta: str = "",
+                 nguon: str = "mcp") -> dict[str, Any]:
+    """Lưu một lượt kết quả bóc tự động thành các đề xuất chờ duyệt.
+
+    Mỗi phần tử của `ds` có dạng phép đo (ban_ve, trang, loai, diem, ten, hang_muc, chieu_cao...) cộng thêm:
+    do_tin_cay (0..1), ly_do (vì sao đề xuất), diem_nghi_ngo (điểm gần khớp nhưng KHÔNG tính, để người xem),
+    chi_tiet (số liệu phụ của công cụ). Trả {"lan": "lanN", "de_xuat": [...]}.
+    """
+    if not isinstance(ds, list) or not ds:
+        raise LoiDuAn("Không có đề xuất nào để lưu.")
+    if len(ds) > 500:
+        raise LoiDuAn("Một lượt tối đa 500 đề xuất.")
+
+    def _them(data: dict[str, Any]) -> dict[str, Any]:
+        data["so_lan_tu_dong"] = int(data.get("so_lan_tu_dong", 0)) + 1
+        lan = f"lan{data['so_lan_tu_dong']}"
+        ket_qua = []
+        for item in ds:
+            pd = {k: v for k, v in item.items() if k not in TRUONG_DE_XUAT}
+            pd["id"] = "dx_tam"
+            pd["tao_luc"] = bay_gio()
+            pd["nguon"] = f"{nguon}:{cong_cu}"
+            sach = _chuan_hoa_phep_do(data, pd)
+            sach["id"] = _ma_de_xuat_moi(data)
+            sach["lan"] = lan
+            sach["cong_cu"] = str(cong_cu)[:60]
+            sach["mo_ta_lan"] = str(mo_ta or "")[:300]
+            if item.get("do_tin_cay") is not None:
+                sach["do_tin_cay"] = max(0.0, min(1.0, float(item["do_tin_cay"])))
+            sach["ly_do"] = str(item.get("ly_do") or "")[:500]
+            if item.get("diem_nghi_ngo"):
+                sach["diem_nghi_ngo"] = [list(p) for p in do_luong.kiem_diem(item["diem_nghi_ngo"], 1, "diem_nghi_ngo")]
+            if isinstance(item.get("chi_tiet"), dict):
+                sach["chi_tiet"] = copy.deepcopy(item["chi_tiet"])
+            data["de_xuat"].append(sach)
+            ket_qua.append(ket_qua_de_xuat(data, sach))
+        return {"id": lan, "lan": lan, "de_xuat": ket_qua}
+
+    return sua_du_an(thu_muc, _them, f"them_de_xuat:{cong_cu}", nguon)
+
+
+def _chon_de_xuat(data: dict[str, Any], ma: list[str] | None, lan: str | None) -> list[dict[str, Any]]:
+    if not ma and not lan:
+        raise LoiDuAn("Cần danh sách mã đề xuất (dx1, dx2...) hoặc mã lượt (lan1).")
+    chon = []
+    if ma:
+        for m in ma:
+            chon.append(tim(data["de_xuat"], m, "đề xuất"))
+    if lan:
+        theo_lan = [d for d in data["de_xuat"] if d.get("lan") == lan]
+        if not theo_lan:
+            raise LoiDuAn(f"Không có đề xuất nào chờ duyệt thuộc lượt '{lan}'.")
+        chon += [d for d in theo_lan if d not in chon]
+    return chon
+
+
+def duyet_de_xuat(thu_muc: str | os.PathLike, ma: list[str] | None = None, lan: str | None = None,
+                  hang_muc: str | None = None, nguon: str = "mcp", ban_sua: int | None = None) -> dict[str, Any]:
+    """Duyệt đề xuất: chuyển thành phép đo thật (tính vào bảng khối lượng). hang_muc: gán cho tất cả nếu có."""
+    def _duyet(data: dict[str, Any]) -> dict[str, Any]:
+        chon = _chon_de_xuat(data, ma, lan)
+        hm = tim_hang_muc(data, hang_muc)["id"] if hang_muc else None
+        phep_do = []
+        for dx in chon:
+            pd = {k: v for k, v in dx.items() if k not in ("lan", "mo_ta_lan", "diem_nghi_ngo")}
+            pd["id"] = _ma_phep_do_moi(data)
+            pd["tu_de_xuat"] = dx["id"]
+            pd["duyet_luc"] = bay_gio()
+            pd["nguon"] = f"{dx.get('nguon', '')} (duyệt qua {nguon})"
+            if hm:
+                pd["hang_muc"] = hm
+            data["de_xuat"].remove(dx)
+            data["phep_do"].append(pd)
+            data.setdefault("de_xuat_da_xu_ly", []).append(
+                {"id": dx["id"], "ket_qua": "duyet", "phep_do": pd["id"], "luc": pd["duyet_luc"], "nguon": nguon})
+            phep_do.append(ket_qua_phep_do(data, pd))
+        return {"id": ",".join(p["id"] for p in phep_do), "phep_do": phep_do, "so_da_duyet": len(phep_do)}
+
+    return sua_du_an(thu_muc, _duyet, "duyet_de_xuat", nguon, ban_sua)
+
+
+def bo_de_xuat(thu_muc: str | os.PathLike, ma: list[str] | None = None, lan: str | None = None,
+               nguon: str = "mcp", ban_sua: int | None = None) -> dict[str, Any]:
+    """Bỏ đề xuất (không tính). Bản đầy đủ giữ trong de_xuat_da_xu_ly để tra lại."""
+    def _bo(data: dict[str, Any]) -> dict[str, Any]:
+        chon = _chon_de_xuat(data, ma, lan)
+        for dx in chon:
+            data["de_xuat"].remove(dx)
+            data.setdefault("de_xuat_da_xu_ly", []).append(
+                {"id": dx["id"], "ket_qua": "bo", "luc": bay_gio(), "nguon": nguon, "de_xuat": dx})
+        return {"id": ",".join(d["id"] for d in chon), "so_da_bo": len(chon)}
+
+    return sua_du_an(thu_muc, _bo, "bo_de_xuat", nguon, ban_sua)
 
 
 def xoa_phep_do(thu_muc: str | os.PathLike, ma: str, nguon: str = "mcp", ban_sua: int | None = None) -> dict[str, Any]:
