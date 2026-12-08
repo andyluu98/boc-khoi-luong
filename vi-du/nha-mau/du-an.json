@@ -1,0 +1,307 @@
+{
+  "$schema": "https://github.com/andyluu98/boc-khoi-luong#du-anjson",
+  "phien_ban_schema": 1,
+  "ten": "Nhà mẫu 1 tầng (bản vẽ mẫu tự tạo)",
+  "tao_luc": "2026-12-08T18:06:12",
+  "cap_nhat_luc": "2026-12-08T18:06:13",
+  "ban_sua": 10,
+  "ban_ve": [
+    {
+      "id": "bv1",
+      "ten": "MB-01 Mặt bằng tầng 1 (mẫu)",
+      "tep": "ban-ve/01_mat-bang-mau-tu-tao.pdf",
+      "tep_goc": "ban-ve/01_mat-bang-mau-tu-tao.pdf",
+      "loai": "pdf",
+      "bam_sha256": "23819c1c53085f08bf455f6d064dd43cdff5804e45c6221a51146f0c2db4e267",
+      "so_trang": 1,
+      "dpi": 150,
+      "trang": {
+        "1": {
+          "rong_pt": 1190.551,
+          "cao_pt": 841.89,
+          "kho_giay": "A3 ngang",
+          "rong_px": 2480,
+          "cao_px": 1754,
+          "ty_le": {
+            "cach": "hai_diem",
+            "m_moi_px": 0.008466666666666667,
+            "diem_1": [
+              354.1666666666667,
+              1510.9913057742783
+            ],
+            "diem_2": [
+              1535.2690288713911,
+              1510.9913057742783
+            ],
+            "khoang_cach_m": 10.0,
+            "tuong_duong": "1:50.0",
+            "luc": "2026-12-08T18:06:12",
+            "nguon": "mcp"
+          }
+        }
+      },
+      "them_luc": "2026-12-08T18:06:12"
+    }
+  ],
+  "hang_muc": [
+    {
+      "id": "hm1",
+      "ma_hieu": "",
+      "ten": "Bê tông sàn tầng 2, dày 120, đá 1x2, mác 250 (mẫu)",
+      "don_vi": "m3",
+      "nhom": "",
+      "ghi_chu": "Mã hiệu để trống: kỹ sư tự điền theo định mức đơn vị dùng"
+    },
+    {
+      "id": "hm2",
+      "ma_hieu": "",
+      "ten": "Xây tường gạch đặc dày 220, vữa mác 75 (mẫu)",
+      "don_vi": "m3",
+      "nhom": "",
+      "ghi_chu": "Mã hiệu để trống: kỹ sư tự điền theo định mức đơn vị dùng"
+    },
+    {
+      "id": "hm3",
+      "ma_hieu": "",
+      "ten": "Lát nền phòng khách gạch 600x600 (mẫu)",
+      "don_vi": "m2",
+      "nhom": "",
+      "ghi_chu": "Mã hiệu để trống: kỹ sư tự điền theo định mức đơn vị dùng"
+    },
+    {
+      "id": "hm4",
+      "ma_hieu": "",
+      "ten": "Cột BTCT 220x220, đếm để đối chiếu (mẫu)",
+      "don_vi": "cái",
+      "nhom": "",
+      "ghi_chu": "Mã hiệu để trống: kỹ sư tự điền theo định mức đơn vị dùng"
+    }
+  ],
+  "phep_do": [
+    {
+      "id": "pd1",
+      "ban_ve": "bv1",
+      "trang": 1,
+      "loai": "the_tich",
+      "ten": "Sàn trục 1-3, A-C",
+      "diem": [
+        [
+          354.1666666666667,
+          1274.7708333333335
+        ],
+        [
+          1535.2690288713911,
+          1274.7708333333335
+        ],
+        [
+          1535.2690288713911,
+          566.1094160104988
+        ],
+        [
+          354.1666666666667,
+          566.1094160104988
+        ]
+      ],
+      "he_so": 1.0,
+      "hang_muc": "hm1",
+      "ghi_chu": "Tính theo trục, chưa trừ phần cột",
+      "chieu_cao": 0.12,
+      "tao_luc": "2026-12-08T18:06:13",
+      "nguon": "mcp"
+    },
+    {
+      "id": "pd2",
+      "ban_ve": "bv1",
+      "trang": 1,
+      "loai": "dai",
+      "ten": "Tường bao theo trục",
+      "diem": [
+        [
+          354.1666666666667,
+          1274.7708333333335
+        ],
+        [
+          1535.2690288713911,
+          1274.7708333333335
+        ],
+        [
+          1535.2690288713911,
+          566.1094160104988
+        ],
+        [
+          354.1666666666667,
+          566.1094160104988
+        ],
+        [
+          354.1666666666667,
+          1274.7708333333335
+        ]
+      ],
+      "he_so": 1.0,
+      "hang_muc": "hm2",
+      "ghi_chu": "Chưa trừ cột",
+      "chieu_cao": 3.3,
+      "day": 0.22,
+      "tru": [
+        {
+          "ten": "D1",
+          "rong": 1.4,
+          "cao": 2.4,
+          "so_luong": 1
+        },
+        {
+          "ten": "S1",
+          "rong": 1.2,
+          "cao": 1.5,
+          "so_luong": 2
+        }
+      ],
+      "tao_luc": "2026-12-08T18:06:13",
+      "nguon": "mcp"
+    },
+    {
+      "id": "pd3",
+      "ban_ve": "bv1",
+      "trang": 1,
+      "loai": "dien_tich",
+      "ten": "Phòng khách (mép trong)",
+      "diem": [
+        [
+          367.15879265091866,
+          1261.7787073490813
+        ],
+        [
+          872.6706036745408,
+          1261.7787073490813
+        ],
+        [
+          872.6706036745408,
+          579.1015419947506
+        ],
+        [
+          367.15879265091866,
+          579.1015419947506
+        ]
+      ],
+      "he_so": 1.0,
+      "hang_muc": "hm3",
+      "ghi_chu": "",
+      "tao_luc": "2026-12-08T18:06:13",
+      "nguon": "mcp"
+    },
+    {
+      "id": "pd4",
+      "ban_ve": "bv1",
+      "trang": 1,
+      "loai": "dem",
+      "ten": "Cột",
+      "diem": [
+        [
+          354.1666666666667,
+          1274.7708333333335
+        ],
+        [
+          885.6627296587927,
+          1274.7708333333335
+        ],
+        [
+          1535.2690288713911,
+          1274.7708333333335
+        ],
+        [
+          354.1666666666667,
+          566.1094160104988
+        ],
+        [
+          885.6627296587927,
+          566.1094160104988
+        ],
+        [
+          1535.2690288713911,
+          566.1094160104988
+        ],
+        [
+          885.6627296587927,
+          920.4401246719161
+        ],
+        [
+          1535.2690288713911,
+          920.4401246719161
+        ]
+      ],
+      "he_so": 1.0,
+      "hang_muc": "hm4",
+      "ghi_chu": "",
+      "tao_luc": "2026-12-08T18:06:13",
+      "nguon": "mcp"
+    }
+  ],
+  "lich_su": [
+    {
+      "luc": "2026-12-08T18:06:12",
+      "nguon": "mcp",
+      "viec": "tao_du_an",
+      "doi_tuong": null
+    },
+    {
+      "luc": "2026-12-08T18:06:12",
+      "nguon": "mcp",
+      "viec": "them_ban_ve",
+      "doi_tuong": "bv1"
+    },
+    {
+      "luc": "2026-12-08T18:06:12",
+      "nguon": "mcp",
+      "viec": "hieu_chinh_ty_le",
+      "doi_tuong": "bv1"
+    },
+    {
+      "luc": "2026-12-08T18:06:12",
+      "nguon": "mcp",
+      "viec": "them_hang_muc",
+      "doi_tuong": "hm1"
+    },
+    {
+      "luc": "2026-12-08T18:06:12",
+      "nguon": "mcp",
+      "viec": "them_hang_muc",
+      "doi_tuong": "hm2"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_hang_muc",
+      "doi_tuong": "hm3"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_hang_muc",
+      "doi_tuong": "hm4"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_phep_do",
+      "doi_tuong": "pd1"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_phep_do",
+      "doi_tuong": "pd2"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_phep_do",
+      "doi_tuong": "pd3"
+    },
+    {
+      "luc": "2026-12-08T18:06:13",
+      "nguon": "mcp",
+      "viec": "them_phep_do",
+      "doi_tuong": "pd4"
+    }
+  ]
+}

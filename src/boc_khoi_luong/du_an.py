@@ -351,7 +351,7 @@ def them_ban_ve(thu_muc: str | os.PathLike, tep: str, ten: str | None = None, dp
             "id": _sinh_id(data["ban_ve"], "bv"),
             "ten": (ten or src.stem).strip()[:200],
             "tep": tep_luu,
-            "tep_goc": str(src),
+            "tep_goc": src.relative_to(path).as_posix() if src.is_relative_to(path) else str(src),
             "loai": "pdf",
             "bam_sha256": bam,
             "so_trang": info["so_trang"],
