@@ -1,0 +1,48 @@
+[project]
+name = "boc-khoi-luong"
+version = "0.1.0"
+description = "Bóc khối lượng xây dựng trên máy: đo trên bản vẽ PDF, đọc DXF, IFC, xuất bảng khối lượng Excel chuẩn Việt Nam, điều khiển bằng Claude qua MCP"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md"]
+requires-python = ">=3.10"
+keywords = ["boc-khoi-luong", "takeoff", "qto", "mcp", "xay-dung", "du-toan", "pdf", "dxf", "ifc"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = [
+    "mcp>=2.3,<3",
+    "openpyxl>=3.1,<4",
+    "pypdfium2>=4.30",
+    "pillow>=10",
+    "ezdxf>=1.3",
+]
+
+[project.optional-dependencies]
+ifc = ["ifcopenshell>=0.8"]
+
+[project.scripts]
+boc-khoi-luong = "boc_khoi_luong.server:main"
+
+[project.urls]
+Homepage = "https://github.com/andyluu98/boc-khoi-luong"
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/boc_khoi_luong"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills" = "boc_khoi_luong/skills"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

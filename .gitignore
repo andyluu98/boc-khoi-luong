@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+.env
+.env.*
+*.log
+# bảng Excel xuất thử, dữ liệu người dùng
+*.xlsx
+!src/boc_khoi_luong/mau/*.xlsx
+xuat-excel/
+.anh-trang/
+_backup/
+.du-an.khoa
+*.tmp
+# dự án thật của người dùng không đưa lên git (trừ dự án mẫu tự tạo trong vi-du/)
+*.dwg
+*.rvt
