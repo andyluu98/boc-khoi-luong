@@ -1,6 +1,6 @@
 [project]
 name = "boc-khoi-luong"
-version = "0.1.0"
+version = "0.2.0"
 description = "Bóc khối lượng xây dựng trên máy: đo trên bản vẽ PDF, đọc DXF, IFC, xuất bảng khối lượng Excel chuẩn Việt Nam, điều khiển bằng Claude qua MCP"
 readme = "README.md"
 license = "MIT"

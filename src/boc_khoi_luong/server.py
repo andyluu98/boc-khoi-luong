@@ -37,6 +37,14 @@ Quy tắc bắt buộc:
 - xoa_phep_do mặc định chỉ xem trước; chỉ xóa thật (xac_nhan=true) khi người dùng đồng ý rõ ràng.
 - Trước khi xuất Excel, chạy kiem_tra_du_an và báo các lỗi, cảnh báo cho người dùng.
 - DXF không ghi đơn vị thì hỏi người dùng (mm, cm, m), không đoán. IFC không có Qto thì báo, không tự tính.
+
+Bóc tự động (PDF xuất từ CAD, không dùng cho bản scan):
+- Thứ tự nên làm: muc_luc_ban_ve -> tu_doc_ty_le từng trang -> dem_ky_hieu, dem_cua, tim_phong (tat_ca=true),
+  vat_lieu_san, doc_bang -> xem_trang để soát -> người dùng duyệt.
+- Kết quả tự động là ĐỀ XUẤT chờ duyệt, chưa tính vào bảng khối lượng. Báo số đếm, điểm nghi ngờ, độ tin cậy;
+  nhờ người dùng xem trên giao diện. duyet_de_xuat, bo_de_xuat chỉ chạy thật (xac_nhan=true) khi người dùng đồng ý.
+- tu_doc_ty_le trả "hoi" thì hỏi người dùng chọn tỷ lệ, không tự chọn. Đối chiếu số cửa đếm được với bảng thống
+  kê cửa nếu có; lệch thì báo cả hai số, không tự sửa.
 """
 
 mcp = MCPServer(name="boc-khoi-luong", instructions=INSTRUCTIONS, version=__version__)
@@ -219,7 +227,22 @@ def _anh_co_lop_phu(path: Path, data: dict[str, Any], bv: dict[str, Any], trang:
                 for x, y in pts:
                     ve.ellipse([x - 9, y - 9, x + 9, y + 9], outline=c, width=4)
             ve.text((pts[0][0] + 8, pts[0][1] + 8), p["id"], fill=c)
-    goc = [0.0, 0.0, float(img.width), float(img.height)]
+        # đề xuất chờ duyệt: màu cam, điểm nghi ngờ màu xám
+        for dx in data.get("de_xuat", []):
+            if dx.get("ban_ve") != bv["id"] or dx.get("trang") != trang:
+                continue
+            pts = [tuple(x) for x in dx["diem"]]
+            if dx["loai"] == "dai":
+                ve.line(pts, fill="#f76707", width=2)
+            elif dx["loai"] in ("dien_tich", "the_tich"):
+                ve.polygon(pts, outline="#f76707", width=2)
+            else:
+                for x, y in pts:
+                    ve.rectangle([x - 11, y - 11, x + 11, y + 11], outline="#f76707", width=3)
+            for x, y in dx.get("diem_nghi_ngo") or []:
+                ve.rectangle([x - 11, y - 11, x + 11, y + 11], outline="#868e96", width=2)
+            ve.text((pts[0][0] + 12, pts[0][1] - 18), dx["id"], fill="#f76707")
+    goc =[0.0, 0.0, float(img.width), float(img.height)]
     if vung:
         if len(vung) != 4:
             raise ValueError("vung phải là [x, y, rong, cao] theo pixel trang.")
@@ -551,21 +574,162 @@ async def gan_khoi_luong_tu_tep(thu_muc: str, tep: str, chi_so: str, hang_muc: s
     return _gon_phep_do(kq)
 
 
+# ---------------------------------------------------------------- bóc tự động (đọc nét vẽ PDF, ra đề xuất chờ duyệt)
+
+async def _tu_dong(ten: str, *args: Any, **kwargs: Any) -> dict[str, Any]:
+    from . import tu_dong
+
+    try:
+        return await _call(getattr(tu_dong, ten), *args, **kwargs)
+    except NotImplementedError as exc:
+        return {"loi": "chua_ho_tro", "thong_bao": str(exc)}
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def muc_luc_ban_ve(thu_muc: str) -> dict[str, Any]:
+    """Danh mục bản vẽ của dự án đọc từ khung tên từng trang: ký hiệu (KT-01...), tên bản vẽ, tỷ lệ ghi,
+    trang nào là bản scan. Gọi sau khi thêm bản vẽ để biết trang nào là mặt bằng nào."""
+    return await _tu_dong("muc_luc", thu_muc)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def tu_doc_ty_le(thu_muc: str, ban_ve: str, trang: int, ap_dung: bool = False) -> dict[str, Any]:
+    """Tự đọc tỷ lệ trang: chữ ghi tỷ lệ trên bản vẽ, kiểm bằng các kích thước ghi đo trên nét vẽ.
+
+    Trả quyet_dinh "ap_dung" (rõ ràng) hoặc "hoi" (nhiều tỷ lệ, lệch, không ghi) kèm các lựa chọn.
+    Mặc định chỉ đọc. ap_dung=True: ghi tỷ lệ vào trang khi kết luận rõ ràng (trang đã hiệu chỉnh tay thì giữ).
+    Khi "hoi": hỏi người dùng, không tự chọn.
+    """
+    return await _tu_dong("tu_doc_ty_le", thu_muc, ban_ve, trang, ap_dung)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def dem_ky_hieu(thu_muc: str, ban_ve: str, trang: int, ten_chu_thich: list[str] | None = None,
+                      hang_muc: str | None = None) -> dict[str, Any]:
+    """Đếm ký hiệu theo bảng chú thích của trang (đèn, ổ cắm, công tắc, thiết bị vệ sinh...).
+
+    Mỗi dòng chú thích là một mẫu; công cụ tìm mọi chỗ giống mẫu trên nét vẽ (kể cả xoay, lật).
+    Kết quả là ĐỀ XUẤT chờ duyệt (không vào bảng khối lượng) kèm điểm nghi ngờ không đếm.
+    ten_chu_thich: chỉ đếm một số dòng. Báo người dùng số đếm và điểm nghi ngờ, nhờ xem trên giao diện rồi duyệt.
+    """
+    return await _tu_dong("dem_ky_hieu", thu_muc, ban_ve, trang, ten_chu_thich, hang_muc)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def dem_giong_mau(thu_muc: str, ban_ve: str, trang: int, khung_mau: list[float], ten: str = "",
+                        hang_muc: str | None = None) -> dict[str, Any]:
+    """Đếm mọi ký hiệu giống ký hiệu nằm trong khung_mau [x0, y0, x1, y1] (pixel trang), khi bản vẽ không có
+    chú thích. Lấy khung bằng xem_trang (vùng phóng to) hoặc nhờ người dùng kéo khung trên giao diện.
+    Kết quả là đề xuất chờ duyệt."""
+    return await _tu_dong("dem_giong_mau", thu_muc, ban_ve, trang, khung_mau, ten, hang_muc)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def tim_phong(thu_muc: str, ban_ve: str, trang: int, diem: list[float] | None = None, tat_ca: bool = False,
+                    hang_muc: str | None = None) -> dict[str, Any]:
+    """Diện tích phòng theo nét tường: diem=[x, y] là một điểm bên trong phòng; hoặc tat_ca=True để tìm mọi phòng
+    có ghi tên (so luôn với diện tích ghi trên bản vẽ nếu có). Khe cửa được đóng theo cung cửa.
+    Phòng hở (tô loang tràn ra ngoài) thì báo, không trả số. Kết quả là đề xuất chờ duyệt. Cần tỷ lệ trang."""
+    return await _tu_dong("tim_phong", thu_muc, ban_ve, trang, diem, tat_ca, hang_muc)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def dem_cua(thu_muc: str, ban_ve: str, trang: int, hang_muc: str | None = None) -> dict[str, Any]:
+    """Đếm cửa đi theo cung mở cửa và lá cửa trên nét vẽ, gom cửa đôi, nhóm theo bề rộng (cần tỷ lệ trang để ra mét).
+    Kết quả là đề xuất chờ duyệt. Đối chiếu với bảng thống kê cửa (doc_bang) nếu bản vẽ có."""
+    return await _tu_dong("dem_cua", thu_muc, ban_ve, trang, hang_muc)
+
+
+@mcp.tool(annotations=WRITES_FILE)
+async def vat_lieu_san(thu_muc: str, ban_ve: str, trang: int) -> dict[str, Any]:
+    """Diện tích sàn theo mã vật liệu: tìm phòng, so mẫu gạch chéo trong phòng với chú thích vật liệu sàn.
+    Phòng không khớp mẫu nào thì để trống, không đoán. Kết quả là đề xuất chờ duyệt. Cần tỷ lệ trang."""
+    return await _tu_dong("vat_lieu_san", thu_muc, ban_ve, trang)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def doc_bang(thu_muc: str, ban_ve: str, trang: int, tu_khoa: str | None = None) -> dict[str, Any]:
+    """Đọc các bảng kẻ ô trên trang (bảng thống kê cửa, thép, vật tư...) thành hàng, ô. tu_khoa: lọc theo tiêu đề
+    bảng, ví dụ "thống kê cửa". Chỉ đọc. Số trong bảng là số của bản vẽ: ghi rõ nguồn (tờ, bảng) khi dùng."""
+    return await _tu_dong("doc_bang", thu_muc, ban_ve, trang, tu_khoa)
+
+
+@mcp.tool(annotations=READ_ONLY)
+async def xem_de_xuat(thu_muc: str, lan: str | None = None, ban_ve: str | None = None) -> dict[str, Any]:
+    """Liệt kê đề xuất chờ duyệt (từ các công cụ tự động), nhóm theo lượt, kèm khối lượng tính thử, độ tin cậy,
+    lý do, số điểm nghi ngờ. Đề xuất chưa tính vào bảng khối lượng."""
+    try:
+        data = await _call(du_an.doc, thu_muc)
+        bv_id = du_an.tim_ban_ve(data, ban_ve)["id"] if ban_ve else None
+        nhom: dict[str, dict[str, Any]] = {}
+        for dx in data["de_xuat"]:
+            if (lan and dx.get("lan") != lan) or (bv_id and dx.get("ban_ve") != bv_id):
+                continue
+            g = nhom.setdefault(dx.get("lan", "?"), {"lan": dx.get("lan"), "cong_cu": dx.get("cong_cu"),
+                                                     "mo_ta": dx.get("mo_ta_lan"), "de_xuat": []})
+            kq = du_an.ket_qua_de_xuat(data, dx)
+            g["de_xuat"].append({**_gon_phep_do(kq), "do_tin_cay": dx.get("do_tin_cay"), "ly_do": dx.get("ly_do"),
+                                 "so_diem_nghi_ngo": len(dx.get("diem_nghi_ngo") or [])})
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+    return {"so_de_xuat": sum(len(g["de_xuat"]) for g in nhom.values()), "theo_lan": list(nhom.values()),
+            "goi_y": "Nhờ người dùng xem trên giao diện (mo_giao_dien_do) hoặc xem_trang, rồi duyệt hoặc bỏ."}
+
+
+@mcp.tool(annotations=MODIFIES_MODEL)
+async def duyet_de_xuat(thu_muc: str, ma: list[str] | None = None, lan: str | None = None,
+                        hang_muc: str | None = None, xac_nhan: bool = False) -> dict[str, Any]:
+    """Duyệt đề xuất thành phép đo thật (tính vào bảng khối lượng). ma: ["dx1", ...] hoặc lan: "lan1" (cả lượt).
+    hang_muc: gán cho các phép đo mới. Mặc định chỉ xem trước; xac_nhan=True khi người dùng đã đồng ý rõ ràng."""
+    try:
+        if not xac_nhan:
+            data = await _call(du_an.doc, thu_muc)
+            chon = du_an._chon_de_xuat(data, ma, lan)
+            return {"che_do": "xem_truoc", "se_duyet": [_gon_phep_do(du_an.ket_qua_de_xuat(data, d)) for d in chon],
+                    "goi_y": "Hỏi người dùng. Đồng ý thì gọi lại với xac_nhan=true."}
+        kq = await _call(du_an.duyet_de_xuat, thu_muc, ma, lan, hang_muc)
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+    return {"che_do": "da_duyet", "so_da_duyet": kq["so_da_duyet"], "phep_do": [_gon_phep_do(p) for p in kq["phep_do"]]}
+
+
+@mcp.tool(annotations=MODIFIES_MODEL)
+async def bo_de_xuat(thu_muc: str, ma: list[str] | None = None, lan: str | None = None,
+                     xac_nhan: bool = False) -> dict[str, Any]:
+    """Bỏ đề xuất (không tính). Mặc định chỉ xem trước; xac_nhan=True khi người dùng đồng ý. Bản đầy đủ vẫn lưu
+    trong du-an.json (de_xuat_da_xu_ly)."""
+    try:
+        if not xac_nhan:
+            data = await _call(du_an.doc, thu_muc)
+            chon = du_an._chon_de_xuat(data, ma, lan)
+            return {"che_do": "xem_truoc", "se_bo": [d["id"] for d in chon],
+                    "goi_y": "Hỏi người dùng. Đồng ý thì gọi lại với xac_nhan=true."}
+        kq = await _call(du_an.bo_de_xuat, thu_muc, ma, lan)
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+    return {"che_do": "da_bo", **kq}
+
+
 # ---------------------------------------------------------------- xuất, giao diện
 
 @mcp.tool(annotations=WRITES_FILE)
-async def xuat_excel(thu_muc: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
+async def xuat_excel(thu_muc: str, thu_muc_xuat: str | None = None, bang_don_gia: str | None = None,
+                     sheet_don_gia: str | None = None) -> dict[str, Any]:
     """Xuất bảng khối lượng Excel (BangKhoiLuong, TongHop, Nguon), Times New Roman, công thức SUM sống.
 
     thu_muc_xuat: thư mục tuyệt đối; bỏ trống thì lưu vào <dự án>/xuat-excel. Tệp đánh số NN_, không ghi đè.
-    Mã hiệu trống và đơn giá ghi [Chờ bổ sung]. Đọc lại tệp sau khi ghi để kiểm.
+    bang_don_gia: tệp .xlsx/.csv đơn giá DO NGƯỜI DÙNG CUNG CẤP (mã hiệu, tên, đơn vị, VL, NC, M): thêm sheet
+    "Dự toán" có công thức thành tiền. Hạng mục không có giá ghi [Chờ bổ sung]; không tự thêm thuế, chi phí chung.
+    Đề xuất chưa duyệt không vào Excel (có cảnh báo). Đọc lại tệp sau khi ghi để kiểm.
     """
     from openpyxl import load_workbook
 
     from . import excel
 
     try:
-        kq = await _call(excel.xuat, thu_muc, thu_muc_xuat)
+        kq = await _call(excel.xuat, thu_muc, thu_muc_xuat, bang_don_gia, sheet_don_gia)
         wb = await _call(load_workbook, kq["tep"])
         kq["kiem_lai_tep"] = {"sheet": wb.sheetnames, "so_dong_bang": wb["BangKhoiLuong"].max_row}
         wb.close()

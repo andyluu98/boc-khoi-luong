@@ -328,7 +328,7 @@ def _doc_trang_pdf(path: str, trang: int, dpi: int) -> TrangNetVe:
         try:
             words = page.extract_words(keep_blank_chars=False, x_tolerance=1.5, y_tolerance=2,
                                        extra_attrs=["size"], use_text_flow=False,
-                                       vertical_ttb=False)  # chữ kích thước dọc trong CAD đọc từ dưới lên
+                                       char_dir_rotated="btt")  # chữ kích thước dọc trong CAD đọc từ dưới lên
         except Exception:  # noqa: BLE001  phông lỗi: vẫn trả nét vẽ
             words = []
         for wd in words:

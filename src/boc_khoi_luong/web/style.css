@@ -84,4 +84,28 @@ dialog { background: var(--nen-2); color: var(--chu); border: 1px solid var(--vi
 dialog::backdrop { background: #0008; }
 .nut-hop { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 #form-luu .an-truong { display: none; }
+/* bóc tự động, đề xuất chờ duyệt */
+#thanh-tu-dong { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 4px 8px; border-bottom: 1px solid var(--vien); background: #19222d; }
+#thanh-tu-dong .nhan-thanh { color: #ffa94d; font-size: 12px; margin-right: 4px; }
+#thanh-tu-dong button.dang-chon { background: #f76707; border-color: #f76707; color: #1f0d00; }
+button:disabled { opacity: .5; cursor: progress; }
+body.dang-chay #khung { cursor: progress; }
+.hang-chon { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--chu-phu); margin: 8px 0 4px; }
+.hang-chon input { padding: 0; }
+.nhom-dx { border: 1px dashed #f76707; border-radius: 6px; padding: 8px; margin: 8px 0; }
+.dau-luot { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.dau-luot strong { color: #ffa94d; }
+.chon-hm { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--chu-phu); margin-top: 6px; }
+.nut-hop.trai { justify-content: flex-start; margin-top: 6px; }
+.mau-dx { background: transparent; border: 2px dashed #f76707; }
+.ten-dx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tin-cay { font-size: 11px; color: #7fe0d6; font-variant-numeric: tabular-nums; }
+.tin-cay.thap { color: var(--vang); }
+.ds li.chi-tiet-dx { white-space: pre-line; font-size: 12px; color: var(--chu-phu); cursor: default; padding-left: 26px; }
+.ds li.chi-tiet-dx:hover { background: none; }
+.kq-tu-dong { border-left: 3px solid #f76707; background: #202a37; padding: 6px 8px; margin: 6px 0; font-size: 12px; display: flex; flex-direction: column; gap: 2px; }
+.kq-tu-dong.co-loi { border-left-color: var(--do); }
+#hop-bang { width: min(860px, 92vw); max-height: 85vh; overflow: auto; }
+#hop-bang h4 { margin: 12px 0 4px; color: #7fe0d6; }
+table.bang-doc td { border: 1px solid var(--vien); font-size: 12px; }
 svg text { paint-order: stroke; stroke: #fff; stroke-linejoin: round; font-family: Arial, sans-serif; font-weight: 600; }

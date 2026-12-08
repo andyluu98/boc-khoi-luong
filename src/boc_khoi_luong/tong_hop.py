@@ -38,7 +38,25 @@ def tinh(data: dict[str, Any]) -> dict[str, Any]:
             "phep_do_khong_cong_duoc": loi, "chi_tiet": dong,
         })
     chua_gan = [p for p in phep_do if not p.get("hang_muc")]
-    return {"theo_hang_muc": theo_hm, "phep_do": phep_do, "phep_do_chua_gan_hang_muc": chua_gan}
+    # Đề xuất bóc tự động chưa duyệt (data["de_xuat"]) KHÔNG tính vào tổng hợp; chỉ báo số lượng.
+    return {"theo_hang_muc": theo_hm, "phep_do": phep_do, "phep_do_chua_gan_hang_muc": chua_gan,
+            "so_de_xuat_chua_duyet": so_de_xuat_chua_duyet(data)}
+
+
+def so_de_xuat_chua_duyet(data: dict[str, Any]) -> int:
+    """Số đề xuất bóc tự động đang chờ duyệt (đề xuất đã duyệt hoặc bỏ đã rời data["de_xuat"])."""
+    return len(data.get("de_xuat") or [])
+
+
+def thong_bao_de_xuat(data: dict[str, Any]) -> str | None:
+    """Câu cảnh báo "còn N đề xuất chưa duyệt", None khi không còn."""
+    ds = data.get("de_xuat") or []
+    if not ds:
+        return None
+    lan = sorted({str(d.get("lan")) for d in ds if d.get("lan")}, key=lambda x: (len(x), x))
+    them = f" (lượt {', '.join(lan)})" if lan else ""
+    return (f"Còn {len(ds)} đề xuất chưa duyệt{them}: không tính vào bảng khối lượng và tệp Excel. "
+            "Duyệt hoặc bỏ trước khi xuất.")
 
 
 def kiem_tra(data: dict[str, Any], thu_muc: Path | None = None) -> dict[str, Any]:
@@ -121,8 +139,13 @@ def kiem_tra(data: dict[str, Any], thu_muc: Path | None = None) -> dict[str, Any
         if p.get("he_so", 1) > 50:
             them(canh_bao, "he_so_lon", f"{p['id']}: hệ số {p['he_so']:g} rất lớn.", p["id"])
 
+    tb = thong_bao_de_xuat(data)
+    if tb:
+        them(canh_bao, "de_xuat_chua_duyet", tb)
+
     return {
         "so_loi": len(loi), "so_canh_bao": len(canh_bao), "so_nhac": len(nhac),
+        "so_de_xuat_chua_duyet": kq["so_de_xuat_chua_duyet"],
         "dat": not loi,
         "loi": loi, "canh_bao": canh_bao, "nhac": nhac,
         "ket_luan": ("Có lỗi phải sửa trước khi xuất." if loi else

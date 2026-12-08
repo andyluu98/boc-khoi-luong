@@ -14,6 +14,9 @@ EXPECTED_TOOLS = {
     "hieu_chinh_ty_le", "them_hang_muc", "sua_hang_muc", "them_phep_do", "sua_phep_do", "xoa_phep_do",
     "liet_ke_phep_do", "tong_hop_khoi_luong", "kiem_tra_du_an", "boc_dxf", "boc_ifc", "gan_khoi_luong_tu_tep",
     "xuat_excel", "mo_giao_dien_do",
+    # bóc tự động
+    "muc_luc_ban_ve", "tu_doc_ty_le", "dem_ky_hieu", "dem_giong_mau", "tim_phong", "dem_cua", "vat_lieu_san",
+    "doc_bang", "xem_de_xuat", "duyet_de_xuat", "bo_de_xuat",
 }
 
 

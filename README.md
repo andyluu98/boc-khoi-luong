@@ -6,13 +6,14 @@ Công cụ **bóc khối lượng xây dựng chạy trên máy**, để **Claud
 |---|---|
 | **Đo trên bản vẽ PDF** | Hiệu chỉnh tỷ lệ từng trang, đo dài, diện tích, thể tích (diện tích x chiều cao), đếm; trừ lỗ mở, trừ cửa theo kích thước; hệ số |
 | **Giao diện đo** | Trang web chạy trên máy (chỉ 127.0.0.1, không cần Internet): xem bản vẽ, phóng to, vẽ đường, đa giác, điểm đếm bằng chuột |
+| **Bóc tự động** | Đọc nét vẽ của PDF xuất từ CAD: tự đọc tỷ lệ, đếm ký hiệu theo chú thích, diện tích phòng, đếm cửa, vật liệu sàn, đọc bảng thống kê. Kết quả là đề xuất chờ người duyệt |
 | **Đọc DXF, IFC** | Tổng chiều dài, diện tích theo layer, đếm block (DXF); khối lượng theo loại cấu kiện, tầng, vật liệu từ Qto (IFC) |
 | **Xuất Excel** | STT, Mã hiệu, Tên công tác, Đơn vị, Diễn giải, Khối lượng (công thức SUM sống), Đơn giá, Thành tiền, Ghi chú, nguồn; sheet tổng hợp; Times New Roman |
-| **MCP + skill** | 21 công cụ tiếng Việt; 9 skill hướng dẫn Claude bóc khối lượng đúng quy trình |
+| **MCP + skill** | 32 công cụ tiếng Việt; 9 skill hướng dẫn Claude bóc khối lượng đúng quy trình |
 
 Nguyên tắc xuyên suốt: **AI chọn việc, code tính.** Claude chọn bản vẽ, vị trí đo, hạng mục; mọi con số do code tính từ tọa độ và tỷ lệ. Mã hiệu định mức, đơn giá không bao giờ tự điền: chỗ thiếu ghi `[Chờ bổ sung]`.
 
-> **Trạng thái: bản thử 0.1.0.** Đã chạy kiểm thử tự động (49 phép thử) và chạy thử giao diện đo trên bản vẽ mẫu tự tạo. Chưa chạy trên hồ sơ công trình thật: hãy thử trên bản sao bản vẽ trước. Gặp lỗi xin mở [Issue](https://github.com/andyluu98/boc-khoi-luong/issues).
+> **Trạng thái: bản thử 0.2.0.** Đã chạy kiểm thử tự động (210 phép thử, gồm bộ bản vẽ mẫu có đáp án cho phần bóc tự động) và chạy thử giao diện đo trên bản vẽ mẫu tự tạo. Chưa chạy trên hồ sơ công trình thật: hãy thử trên bản sao bản vẽ trước. Gặp lỗi xin mở [Issue](https://github.com/andyluu98/boc-khoi-luong/issues).
 
 ---
 
@@ -24,14 +25,15 @@ Nguyên tắc xuyên suốt: **AI chọn việc, code tính.** Claude chọn b�
 4. [Quy trình bóc khối lượng cho học viên](#4-quy-trình-bóc-khối-lượng-cho-học-viên)
 5. [Câu lệnh mẫu cho Claude](#5-câu-lệnh-mẫu-cho-claude)
 6. [Giao diện đo](#6-giao-diện-đo)
-7. [Danh sách công cụ MCP](#7-danh-sách-công-cụ-mcp)
-8. [Skill tiếng Việt](#8-skill-tiếng-việt)
-9. [Dữ liệu dự án và tệp Excel](#9-dữ-liệu-dự-án-và-tệp-excel)
-10. [An toàn và dữ liệu](#10-an-toàn-và-dữ-liệu)
-11. [Xử lý lỗi](#11-xử-lý-lỗi)
-12. [Gỡ cài đặt](#12-gỡ-cài-đặt)
-13. [Phát triển](#13-phát-triển)
-14. [Nguồn tham khảo và giấy phép](#14-nguồn-tham-khảo-và-giấy-phép)
+7. [Bóc tự động](#7-bóc-tự-động)
+8. [Danh sách công cụ MCP](#8-danh-sách-công-cụ-mcp)
+9. [Skill tiếng Việt](#9-skill-tiếng-việt)
+10. [Dữ liệu dự án và tệp Excel](#10-dữ-liệu-dự-án-và-tệp-excel)
+11. [An toàn và dữ liệu](#11-an-toàn-và-dữ-liệu)
+12. [Xử lý lỗi](#12-xử-lý-lỗi)
+13. [Gỡ cài đặt](#13-gỡ-cài-đặt)
+14. [Phát triển](#14-phát-triển)
+15. [Nguồn tham khảo và giấy phép](#15-nguồn-tham-khảo-và-giấy-phép)
 
 ---
 
@@ -210,6 +212,10 @@ Mở tệp Excel, điền **mã hiệu** (cột B) và **đơn giá** (cột G, 
 6. *"Đọc mô hình D:\DuAn\NhaPho\KC.ifc, tổng thể tích bê tông theo cấu kiện và tầng. Cấu kiện nào thiếu số liệu thì liệt kê."*
 7. *"Phép đo pd7 sai hạng mục, chuyển sang lát nền. Phép đo pd9 vẽ nhầm, xem trước rồi xóa khi tôi đồng ý."*
 8. *"Kiểm tra dự án lần cuối rồi xuất Excel. Báo tôi các dòng còn [Chờ bổ sung]."*
+9. *"Đọc danh mục bản vẽ, tự đọc tỷ lệ từng trang. Trang nào không chắc thì hỏi tôi."*
+10. *"Trang điện tầng 1: đếm ký hiệu theo bảng chú thích, báo số đếm và các điểm nghi ngờ để tôi xem trên giao diện."*
+11. *"Đếm cửa trên mặt bằng KT-01 rồi so với bảng thống kê cửa. Tìm diện tích tất cả các phòng, phòng nào lệch diện tích ghi thì báo."*
+12. *"Xuất Excel kèm sheet dự toán theo bảng đơn giá D:\DuAn\don-gia-2026.xlsx."*
 
 ## 6. Giao diện đo
 
@@ -236,7 +242,36 @@ Phím chung: lăn chuột để phóng to, thu nhỏ; giữ **Shift** để vẽ
 
 Số "tạm tính" khi đang vẽ chỉ để xem trước; số chính thức do chương trình tính khi lưu. Giao diện chạy offline, không tải thư viện từ Internet.
 
-## 7. Danh sách công cụ MCP
+## 7. Bóc tự động
+
+Với **PDF xuất thẳng từ CAD** (AutoCAD, Revit...), mỗi nét vẽ trong PDF vẫn là một đường thẳng, đường cong thật. Chương trình đọc các nét đó (không nhìn ảnh, không gọi dịch vụ AI nào, không mất phí) để tự đếm, tự đo. Claude chỉ chọn việc, đọc chữ và báo cáo.
+
+| Chức năng | Cách làm | Công cụ MCP | Nút trên giao diện |
+|---|---|---|---|
+| Danh mục bản vẽ | Đọc khung tên từng trang: ký hiệu, tên bản vẽ, tỷ lệ ghi | `muc_luc_ban_ve` | |
+| Tự đọc tỷ lệ | Đọc chữ "TỶ LỆ 1:100", "TL 1/50"; kiểm bằng các kích thước ghi đo trên nét vẽ. Hai nguồn khớp thì áp dụng; nhiều tỷ lệ, lệch hoặc "NHƯ HÌNH" thì hỏi | `tu_doc_ty_le` | Tự đọc tỷ lệ |
+| Đếm ký hiệu theo chú thích | Mỗi dòng chú thích là một mẫu; tìm mọi chỗ giống mẫu, kể cả xoay 90 độ, lật gương; chỗ gần giống ghi nghi ngờ, không đếm | `dem_ky_hieu` | Bóc tự động cả trang |
+| Đếm giống mẫu | Kéo khung quanh một ký hiệu trên mặt bằng, đếm mọi ký hiệu giống nó (khi bản vẽ không có chú thích) | `dem_giong_mau` | Đếm giống mẫu (M) |
+| Diện tích phòng | Bấm vào trong phòng: tô loang theo nét tường, tự đóng khe cửa theo cung cửa; hoặc tìm mọi phòng có ghi tên và so với diện tích ghi "S = ... m2". Phòng hở thì báo, không trả số | `tim_phong` | Bấm tìm phòng (P) |
+| Đếm cửa đi | Cung mở cửa một phần tư vòng kèm lá cửa; gom cửa đôi; nhóm theo bề rộng | `dem_cua` | Bóc tự động cả trang |
+| Vật liệu sàn | So mẫu gạch chéo trong từng phòng với ô mẫu ở chú thích vật liệu; không khớp rõ thì để trống | `vat_lieu_san` | Bóc tự động cả trang |
+| Đọc bảng | Bảng kẻ ô (thống kê cửa, thép, vật tư) thành hàng, ô | `doc_bang` | Đọc bảng |
+
+**Mọi kết quả tự động là đề xuất chờ duyệt**, giống nét bút chì: hiện nét đứt màu cam trên bản vẽ, điểm nghi ngờ màu xám, chưa tính vào bảng khối lượng. Người xem rồi bấm **Duyệt** (thành phép đo thật) hoặc **Bỏ**, từng cái hoặc cả lượt, ở thẻ "Đề xuất" của giao diện. Qua Claude: `xem_de_xuat`, `duyet_de_xuat`, `bo_de_xuat` (hai công cụ sau chỉ chạy thật khi bạn đồng ý).
+
+Kiểm thử trên bộ bản vẽ mẫu có đáp án (`tests/ban_ve_mau.py`): đếm đúng 6 đèn, 6 ổ cắm (4 cái xoay), 3 công tắc, không đếm nhầm vòng tròn trơn; 3 bộ cửa (0,9 m; 0,8 m; cửa đôi 1,4 m); diện tích 3 phòng lệch dưới 0,01%; gán đúng 3 mã vật liệu sàn; đọc đúng bảng thống kê cửa; trang hai tỷ lệ và trang in thu nhỏ đều được hỏi lại, không áp dụng sai.
+
+**Giới hạn cần biết:**
+
+- Bản scan (chỉ có ảnh) không bóc tự động được: công cụ báo rõ, bạn đo tay trên giao diện.
+- Nét tường được chọn theo độ dày nét. PDF xuất mọi nét cùng độ dày thì phòng có thể vỡ vụn (có cảnh báo).
+- Ký hiệu chỉ xét xoay bội số 90 độ, cỡ lệch mẫu trong khoảng 0,85 đến 1,18 lần. Chú thích vẽ to hơn ký hiệu trên mặt bằng thì dùng "Đếm giống mẫu".
+- Cửa chỉ nhận dạng cửa đi có vẽ cung mở. Cửa trượt, cửa không vẽ cung phải đếm tay hoặc đối chiếu bảng thống kê.
+- Chưa chạy trên hồ sơ công trình thật. Hãy so kết quả với bóc tay ở vài tờ đầu.
+
+**So với OpenTakeoff:** OpenTakeoff là phần mềm cài đặt đầy đủ (dự toán, hồ sơ thầu, 3D, làm việc nhóm) và có các mô hình AI đọc bản vẽ chạy trên nền tảng trả phí của họ. boc-khoi-luong chỉ làm phần bóc khối lượng, chạy hoàn toàn trên máy, phần tự động dùng thuật toán đọc nét vẽ, trợ lý là Claude của chính bạn. Mã nguồn viết mới, không dùng mã OpenTakeoff.
+
+## 8. Danh sách công cụ MCP
 
 | Công cụ | Việc | Ghi dữ liệu? |
 |---|---|---|
@@ -260,6 +295,16 @@ Số "tạm tính" khi đang vẽ chỉ để xem trước; số chính thức d
 | `gan_khoi_luong_tu_tep` | Ghi số từ DXF, IFC vào hạng mục; lưu bản băm tệp | Có |
 | `xuat_excel` | Xuất bảng khối lượng, đọc lại tệp để kiểm | Có (tệp mới) |
 | `mo_giao_dien_do` | Chạy giao diện đo trên 127.0.0.1, trả đường dẫn | Không |
+| `muc_luc_ban_ve` | Danh mục bản vẽ đọc từ khung tên: ký hiệu, tên, tỷ lệ ghi, trang scan | Không |
+| `tu_doc_ty_le` | Tự đọc tỷ lệ, kiểm bằng kích thước ghi; `ap_dung=true` ghi khi kết luận rõ | Có (khi `ap_dung`) |
+| `dem_ky_hieu` | Đếm ký hiệu theo bảng chú thích | Đề xuất chờ duyệt |
+| `dem_giong_mau` | Đếm ký hiệu giống ký hiệu trong một khung | Đề xuất chờ duyệt |
+| `tim_phong` | Diện tích phòng theo nét tường (bấm một điểm, hoặc mọi phòng có tên) | Đề xuất chờ duyệt |
+| `dem_cua` | Đếm cửa đi theo cung mở, nhóm theo bề rộng | Đề xuất chờ duyệt |
+| `vat_lieu_san` | Diện tích sàn theo mã vật liệu (so mẫu gạch chéo) | Đề xuất chờ duyệt |
+| `doc_bang` | Đọc bảng kẻ ô thành hàng, ô | Không |
+| `xem_de_xuat` | Đề xuất chờ duyệt theo lượt, kèm khối lượng tính thử | Không |
+| `duyet_de_xuat`, `bo_de_xuat` | Duyệt thành phép đo, hoặc bỏ; mặc định chỉ xem trước | Có (sau khi xác nhận) |
 
 **Loại phép đo:**
 
@@ -272,7 +317,7 @@ Số "tạm tính" khi đang vẽ chỉ để xem trước; số chính thức d
 
 Mọi loại có `he_so` (ví dụ 2 cho trát hai mặt, số tầng giống nhau). Đơn vị hạng mục `100m2`, `100m3` được code tự chia 100. Hạng mục tính `kg`, `tấn` không cộng được từ phép đo hình học (thép lấy từ bảng thống kê thép).
 
-## 8. Skill tiếng Việt
+## 9. Skill tiếng Việt
 
 | Skill | Dùng khi | Nguồn |
 |---|---|---|
@@ -288,7 +333,7 @@ Mọi loại có `he_so` (ví dụ 2 cho trát hai mặt, số tầng giống nh
 
 Các skill DDC đã được dịch và điều chỉnh: bỏ đơn vị Mỹ, hệ số hao hụt, tỷ lệ chi phí, công thức ước lượng nhanh; thay bằng quy trình gọi công cụ và cách làm Việt Nam. Xem [NOTICE.md](NOTICE.md).
 
-## 9. Dữ liệu dự án và tệp Excel
+## 10. Dữ liệu dự án và tệp Excel
 
 ### du-an.json
 
@@ -309,17 +354,18 @@ Các skill DDC đã được dịch và điều chỉnh: bỏ đơn vị Mỹ, h
 
 ### Tệp Excel
 
-Tên `NN_bang-khoi-luong-<ten-du-an>.xlsx`, số tăng dần, **không ghi đè**. Ba sheet:
+Tên `NN_bang-khoi-luong-<ten-du-an>.xlsx`, số tăng dần, **không ghi đè**. Ba sheet (thêm sheet `Dự toán` khi bạn đưa bảng đơn giá):
 
 | Sheet | Nội dung |
 |---|---|
 | `BangKhoiLuong` | Mỗi hạng mục một dòng in đậm: Khối lượng = `SUM` các dòng chi tiết bên dưới; mỗi phép đo một dòng diễn giải (cách tính, trừ, hệ số) và nguồn (bản vẽ, trang, mã phép đo). Mã hiệu trống và Đơn giá ghi `[Chờ bổ sung]` (ô tô vàng); Thành tiền là công thức, tự ra số khi điền đơn giá |
 | `TongHop` | Một dòng mỗi hạng mục, tham chiếu sang `BangKhoiLuong`; dòng tổng thành tiền |
+| `Dự toán` | Chỉ khi `xuat_excel` có `bang_don_gia` (tệp .xlsx, .csv đơn giá do bạn cung cấp: mã hiệu, tên, đơn vị, VL, NC, M). Khối lượng là công thức trỏ sang `TongHop`; thành tiền là công thức; hạng mục không có giá ghi `[Chờ bổ sung]`. Không tự thêm thuế, chi phí chung, hao hụt |
 | `Nguon` | Dự án, thời điểm xuất, tỷ lệ và cách hiệu chỉnh từng trang, kết quả kiểm tra, lưu ý |
 
 Khối lượng tính trên số đầy đủ; Excel chỉ định dạng 3 chữ số thập phân khi hiển thị. Chữ người dùng nhập không bao giờ bị hiểu thành công thức.
 
-## 10. An toàn và dữ liệu
+## 11. An toàn và dữ liệu
 
 - **Chạy trên máy.** Bản vẽ được đọc trên máy bạn. MCP nói chuyện với Claude qua stdio, không mở cổng mạng.
 - **Giao diện đo chỉ nghe 127.0.0.1**, cổng ngẫu nhiên. Mỗi lần chạy có một khóa phiên ngẫu nhiên trong đường dẫn (`#k=...`); trang web khác trên máy không đọc, ghi được dự án. Máy chủ kiểm header Host, chặn yêu cầu quá lớn, chỉ phục vụ tệp của giao diện và ảnh trang của dự án đang mở.
@@ -328,7 +374,7 @@ Khối lượng tính trên số đầy đủ; Excel chỉ định dạng 3 ch�
 - **Dữ liệu gửi cho nhà cung cấp AI.** Những gì công cụ trả về (chữ trên bản vẽ, ảnh trang khi dùng `xem_trang`, số liệu) được gửi tới mô hình AI bạn đang dùng. Kiểm tra quy định bảo mật của dự án trước khi dùng với hồ sơ khách hàng.
 - **Không thay kỹ sư.** Bảng khối lượng là bản nháp có căn cứ; người có trách nhiệm phải kiểm tra, ký duyệt trước khi dùng cho hợp đồng, thanh quyết toán.
 
-## 11. Xử lý lỗi
+## 12. Xử lý lỗi
 
 | Lỗi, hiện tượng | Nghĩa | Cách xử lý |
 |---|---|---|
@@ -345,7 +391,7 @@ Khối lượng tính trên số đầy đủ; Excel chỉ định dạng 3 ch�
 | Ảnh trang quá lớn | Khổ A0 ở DPI cao | Thêm lại bản vẽ với `dpi=100` |
 | Mở đường dẫn giao diện báo thiếu khóa | Mở thiếu phần `#k=...` | Mở nguyên đường dẫn Claude trả về |
 
-## 12. Gỡ cài đặt
+## 13. Gỡ cài đặt
 
 ```powershell
 claude mcp remove boc-khoi-luong --scope user
@@ -354,7 +400,7 @@ uv cache clean boc-khoi-luong
 
 Skill nằm ở `%USERPROFILE%\.claude\skills\` (các thư mục `boc-khoi-luong`, `doc-ban-ve`, `boc-tu-cad`, `boc-khoi-luong-ifc`, `cong-tac-lien-quan`, `kiem-tra-du-lieu-khoi-luong`, `bao-cao-khoi-luong`, `lap-du-toan-nhap`, `truy-vet-nguon-so-lieu`): muốn bỏ thì xóa bằng tay. Dữ liệu dự án của bạn không bị đụng tới.
 
-## 13. Phát triển
+## 14. Phát triển
 
 ```powershell
 git clone https://github.com/andyluu98/boc-khoi-luong
@@ -365,7 +411,13 @@ uv run pytest
 
 | Thư mục, tệp | Nội dung |
 |---|---|
-| `src/boc_khoi_luong/server.py` | MCP server, 21 công cụ, lệnh dòng lệnh |
+| `src/boc_khoi_luong/server.py` | MCP server, 32 công cụ, lệnh dòng lệnh |
+| `src/boc_khoi_luong/net_ve.py` | Đọc nét vẽ PDF (pdfplumber): đoạn thẳng, đường cong, vùng tô, chữ; raster nét vẽ |
+| `src/boc_khoi_luong/ty_le_tu_dong.py`, `muc_luc.py` | Tự đọc tỷ lệ; đọc khung tên, tìm chữ mọi trang |
+| `src/boc_khoi_luong/ky_hieu.py`, `bang.py` | Đếm ký hiệu theo mẫu; đọc bảng kẻ ô |
+| `src/boc_khoi_luong/cua.py`, `phong.py`, `vat_lieu_san.py` | Cửa, diện tích phòng, vật liệu sàn |
+| `src/boc_khoi_luong/tu_dong.py` | Nối thuật toán với dự án, lưu đề xuất chờ duyệt |
+| `src/boc_khoi_luong/du_toan.py` | Đọc bảng đơn giá người dùng cung cấp, ghép vào hạng mục |
 | `src/boc_khoi_luong/du_an.py` | Thư mục dự án, `du-an.json`, khóa tệp, ghi an toàn, sao lưu |
 | `src/boc_khoi_luong/do_luong.py` | Hình học: dài, diện tích (công thức Gauss), đa giác tự cắt, tỷ lệ, đơn vị, làm tròn |
 | `src/boc_khoi_luong/pdf.py` | pypdfium2: trang, khổ giấy, chữ, vị trí từ khóa, ảnh PNG |
@@ -377,9 +429,9 @@ uv run pytest
 | `src/boc_khoi_luong/vi_du.py` | Vẽ PDF mặt bằng mẫu bằng code, tạo dự án mẫu |
 | `skills/` | 9 skill tiếng Việt |
 | `vi-du/nha-mau/` | Dự án mẫu dựng sẵn |
-| `tests/` | 49 phép thử: hình học có ca tính tay, schema dự án, PDF, DXF, IFC (bỏ qua nếu thiếu IfcOpenShell), Excel đọc lại công thức, gọi công cụ MCP, máy chủ web cổng tạm |
+| `tests/` | 210 phép thử; `tests/ban_ve_mau.py` vẽ bộ bản vẽ mẫu 4 trang có đáp án cho bóc tự động; hình học có ca tính tay, schema dự án, PDF, DXF, IFC (bỏ qua nếu thiếu IfcOpenShell), Excel đọc lại công thức, gọi công cụ MCP, máy chủ web cổng tạm |
 
-## 14. Nguồn tham khảo và giấy phép
+## 15. Nguồn tham khảo và giấy phép
 
 boc-khoi-luong dùng giấy phép [MIT](LICENSE), Copyright (c) 2026 Andy Luu. Mã nguồn viết mới hoàn toàn.
 
@@ -390,4 +442,4 @@ boc-khoi-luong dùng giấy phép [MIT](LICENSE), Copyright (c) 2026 Andy Luu. M
 | [zeussilver/bim-ifc-mcp](https://github.com/zeussilver/bim-ifc-mcp) | Không ghi giấy phép khi tra | Chỉ học ý tưởng "mô hình đề xuất, code tính" và ghi nguồn từng con số |
 | [masoodkaramoozian/ifc-agent-tools](https://github.com/masoodkaramoozian/ifc-agent-tools), [smartaec/ifcMCP](https://github.com/smartaec/ifcMCP) | MIT, Apache-2.0 | Chỉ học cách chia công cụ MCP cho IFC |
 
-Thư viện khi chạy: [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), [ezdxf](https://github.com/mozman/ezdxf), [openpyxl](https://openpyxl.readthedocs.io), [Pillow](https://python-pillow.org), [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), [IfcOpenShell](https://ifcopenshell.org) (tùy chọn). Các nguồn trên tra ngày 08/12/2026.
+Thư viện khi chạy: [pypdfium2](https://github.com/pypdfium2-team/pypdfium2), [pdfplumber](https://github.com/jsvine/pdfplumber) (MIT), [NumPy](https://numpy.org), [SciPy](https://scipy.org), [ezdxf](https://github.com/mozman/ezdxf), [openpyxl](https://openpyxl.readthedocs.io), [Pillow](https://python-pillow.org), [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk), [IfcOpenShell](https://ifcopenshell.org) (tùy chọn). Các nguồn trên tra ngày 08/12/2026.

@@ -56,6 +56,14 @@
     <span class="ngan"></span>
     <span id="trang-thai-ty-le"></span>
   </div>
+  <div id="thanh-tu-dong" role="toolbar" aria-label="Bóc tự động">
+    <span class="nhan-thanh">Tự động (kết quả là đề xuất chờ duyệt):</span>
+    <button id="nut-tu-doc-ty-le" class="nut-tu-dong" title="Đọc tỷ lệ ghi trên trang và kiểm bằng kích thước ghi">Tự đọc tỷ lệ</button>
+    <button data-che-do="mau" class="nut-tu-dong" title="Kéo khung quanh một ký hiệu mẫu, đếm mọi ký hiệu giống mẫu (phím M)">Đếm giống mẫu</button>
+    <button data-che-do="phong" class="nut-tu-dong" title="Nhấp vào bên trong một phòng để tính diện tích (phím P)">Bấm tìm phòng</button>
+    <button id="nut-boc-ca-trang" class="nut-tu-dong" title="Đếm ký hiệu theo chú thích, đếm cửa, tìm các phòng có tên, vật liệu sàn">Bóc tự động cả trang</button>
+    <button id="nut-doc-bang" class="nut-tu-dong" title="Đọc các bảng kẻ ô trên trang (bảng thống kê cửa, thép...)">Đọc bảng</button>
+  </div>
   <div id="huong-dan"></div>
   <div id="khung" tabindex="0">
     <div id="lop">
@@ -69,6 +77,7 @@
 <aside id="phai">
   <nav id="the" role="tablist">
     <button data-the="phep-do" class="dang-chon" role="tab">Phép đo</button>
+    <button data-the="de-xuat" role="tab" id="the-nut-de-xuat">Đề xuất</button>
     <button data-the="tong-hop" role="tab">Tổng hợp</button>
     <button data-the="kiem-tra" role="tab">Kiểm tra</button>
   </nav>
@@ -76,6 +85,14 @@
     <div id="chi-tiet"></div>
     <h2>Trên trang này</h2>
     <ul id="ds-phep-do" class="ds"></ul>
+  </section>
+  <section id="the-de-xuat" class="noi-dung-the an">
+    <div id="ket-qua-tu-dong"></div>
+    <label class="hang-chon"><input type="checkbox" id="hien-de-xuat" checked> Hiện đề xuất trên bản vẽ</label>
+    <p class="phu">Nét đứt màu cam: đề xuất chờ duyệt (chưa tính vào khối lượng). Vòng xám: điểm nghi ngờ, không đếm.
+      Duyệt thì đề xuất thành phép đo; Bỏ thì không tính (bản đầy đủ vẫn giữ trong du-an.json).</p>
+    <div id="ds-de-xuat"></div>
+    <p id="de-xuat-trang-khac" class="phu"></p>
   </section>
   <section id="the-tong-hop" class="noi-dung-the an">
     <table id="bang-tong-hop"><thead><tr><th>Hạng mục</th><th>ĐV</th><th>Khối lượng</th></tr></thead><tbody></tbody></table>
@@ -109,6 +126,13 @@
       <button value="luu" class="chinh">Lưu</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="hop-bang">
+  <h3>Bảng đọc được trên trang</h3>
+  <p class="phu">Chữ lấy từ lớp chữ của PDF, ô ghép theo đường kẻ. Kiểm lại trước khi dùng số.</p>
+  <div id="noi-dung-bang"></div>
+  <form method="dialog" class="nut-hop"><button value="dong" class="chinh">Đóng</button></form>
 </dialog>
 
 <script src="app.js"></script>

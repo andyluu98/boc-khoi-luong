@@ -14,12 +14,22 @@ const HUONG_DAN = {
   the_tich: "Vẽ đa giác như diện tích, sau đó nhập chiều cao hoặc chiều dày (m).",
   dem: "Nhấp vào từng cấu kiện cần đếm. Enter hoặc chuột phải để lưu.",
   lo_mo: "Chọn trước một phép đo diện tích, rồi vẽ đa giác lỗ mở để trừ. Enter để lưu.",
+  mau: "Kéo một khung ôm sát MỘT ký hiệu mẫu (đèn, ổ cắm...). Chương trình đếm mọi ký hiệu giống mẫu trên trang, kể cả xoay, lật. Kết quả là đề xuất chờ duyệt.",
+  phong: "Nhấp vào bên trong một phòng. Chương trình tô loang theo nét tường để tính diện tích. Kết quả là đề xuất chờ duyệt.",
 };
+const TEN_VIEC = {
+  tu_doc_ty_le: "Tự đọc tỷ lệ", dem_ky_hieu: "Đếm ký hiệu theo chú thích", dem_giong_mau: "Đếm giống mẫu",
+  tim_phong: "Tìm phòng", dem_cua: "Đếm cửa", vat_lieu_san: "Vật liệu sàn", doc_bang: "Đọc bảng",
+};
+const CAM = "#f76707";
+const XAM = "#868e96";
 
 const S = {
   khoa: new URLSearchParams(location.hash.slice(1)).get("k") || "",
   data: null, bv: null, trang: null, cheDo: "chon", diem: [], chon: null, hmChon: null,
   zoom: 1, tx: 0, ty: 0, w: 0, h: 0, keo: null, chuot: null, space: false, suaHm: null,
+  // bóc tự động
+  chonDx: null, hienDx: true, hmLan: {}, khungTam: null, khungBang: [], dangChay: null, ketQua: [],
 };
 
 const soVN = (x, n = 2) => (x === null || x === undefined) ? "?" :
@@ -67,12 +77,20 @@ const hangMuc = (id) => S.data.du_an.hang_muc.find((h) => h.id === id);
 const mauHm = (id) => { const i = S.data.du_an.hang_muc.findIndex((h) => h.id === id); return i < 0 ? "#868e96" : MAU[i % MAU.length]; };
 const phepDoTrang = () => S.data ? S.data.phep_do.filter((p) => p.ban_ve === S.bv && p.trang === S.trang) : [];
 const phepDoChon = () => S.data && S.chon ? S.data.phep_do.find((p) => p.id === S.chon) : null;
+const deXuatTatCa = () => (S.data && S.data.de_xuat) || [];
+const deXuatTrang = () => deXuatTatCa().filter((d) => d.ban_ve === S.bv && d.trang === S.trang);
 
 // ------------------------------------------------------------------ hiển thị
 function veLai() {
   if (!S.data) return;
   $("#ten-du-an").textContent = S.data.du_an.ten + "  |  " + S.data.thu_muc;
-  veBanVe(); veHangMuc(); vePhepDo(); veChiTiet(); veTongHop(); veTyLe(); veSvg();
+  veBanVe(); veHangMuc(); vePhepDo(); veChiTiet(); veDeXuat(); veTongHop(); veTyLe(); veSvg();
+}
+
+function moThe(ten) {
+  for (const x of document.querySelectorAll("[data-the]")) x.classList.toggle("dang-chon", x.dataset.the === ten);
+  for (const s of document.querySelectorAll(".noi-dung-the")) s.classList.toggle("an", s.id !== "the-" + ten);
+  if (ten === "kiem-tra") kiemTra();
 }
 
 function li(text, onClick, cls) {
@@ -101,11 +119,13 @@ function veBanVe() {
     for (let t = 1; t <= b.so_trang; t++) {
       const tt = b.trang[String(t)];
       const so = S.data.phep_do.filter((p) => p.ban_ve === b.id && p.trang === t).length;
+      const soDx = deXuatTatCa().filter((d) => d.ban_ve === b.id && d.trang === t).length;
       const x = li(`Trang ${t} (${tt.kho_giay})`, (e) => { e.stopPropagation(); chonTrang(b.id, t); },
         b.id === S.bv && t === S.trang ? "dang-chon" : "");
       const phu = document.createElement("span");
       phu.className = "gia-tri phu";
-      phu.textContent = (tt.ty_le ? tt.ty_le.tuong_duong : "chưa tỷ lệ") + (so ? `, ${so} đo` : "");
+      phu.textContent = (tt.ty_le ? tt.ty_le.tuong_duong : "chưa tỷ lệ") + (so ? `, ${so} đo` : "") +
+        (soDx ? `, ${soDx} chờ duyệt` : "");
       x.append(phu);
       sub.append(x);
     }
@@ -312,6 +332,270 @@ async function kiemTra() {
   } catch (err) { bao(err.message, true); }
 }
 
+// ------------------------------------------------------------------ đề xuất chờ duyệt
+function phan(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined && text !== null) el.textContent = text;
+  return el;
+}
+
+function nut(text, cls, onClick, title) {
+  const b = phan("button", cls, text);
+  b.type = "button";
+  if (title) b.title = title;
+  b.addEventListener("click", (e) => { e.stopPropagation(); onClick(); });
+  return b;
+}
+
+function veDeXuat() {
+  const tatCa = deXuatTatCa();
+  const ds = deXuatTrang();
+  $("#the-nut-de-xuat").textContent = tatCa.length ? `Đề xuất (${tatCa.length})` : "Đề xuất";
+  const box = $("#ds-de-xuat");
+  box.replaceChildren();
+  const khac = tatCa.length - ds.length;
+  $("#de-xuat-trang-khac").textContent = khac ? `Còn ${khac} đề xuất chờ duyệt ở trang khác (xem số "chờ duyệt" ở danh sách bản vẽ).` : "";
+  if (!ds.length) {
+    box.append(phan("p", "phu", S.bv ? "Trang này chưa có đề xuất chờ duyệt. Dùng các nút ở thanh Tự động." : ""));
+    return;
+  }
+  const theoLan = new Map();
+  for (const d of ds) {
+    if (!theoLan.has(d.lan)) theoLan.set(d.lan, []);
+    theoLan.get(d.lan).push(d);
+  }
+  for (const [lan, items] of theoLan) box.append(veLuot(lan, items));
+}
+
+function veLuot(lan, items) {
+  const nhom = phan("div", "nhom-dx");
+  const dau = phan("div", "dau-luot");
+  dau.append(phan("strong", null, lan));
+  const dau0 = items[0];
+  dau.append(phan("span", "phu", `${TEN_VIEC[dau0.cong_cu] || dau0.cong_cu || ""}${dau0.mo_ta_lan ? ": " + dau0.mo_ta_lan : ""}, ${items.length} đề xuất`));
+  nhom.append(dau);
+
+  const sel = document.createElement("select");
+  sel.title = "Hạng mục gắn cho phép đo khi duyệt";
+  sel.append(new Option("(giữ hạng mục của đề xuất)", ""));
+  for (const h of S.data.du_an.hang_muc) sel.append(new Option(`${h.ten} (${h.don_vi})`, h.id, false, h.id === S.hmLan[lan]));
+  sel.addEventListener("change", () => { S.hmLan[lan] = sel.value || null; });
+  sel.addEventListener("click", (e) => e.stopPropagation());
+  const labHm = phan("label", "chon-hm", "Hạng mục khi duyệt");
+  labHm.append(sel);
+  nhom.append(labHm);
+
+  const caLuot = deXuatTatCa().filter((d) => d.lan === lan).length === items.length;
+  const chonLuot = () => caLuot ? { lan } : { ma: items.map((d) => d.id) };
+  const hang = phan("div", "nut-hop trai");
+  hang.append(
+    nut("Duyệt cả lượt", "chinh", () => {
+      const hm = S.hmLan[lan] ? hangMuc(S.hmLan[lan]) : null;
+      if (!confirm(`Duyệt ${items.length} đề xuất của ${lan} thành phép đo${hm ? `, gắn hạng mục "${hm.ten}"` : ""}?\nSau khi duyệt, số được tính vào bảng khối lượng.`)) return;
+      duyetDeXuat(chonLuot(), lan);
+    }),
+    nut("Bỏ cả lượt", "nguy-hiem", () => {
+      if (!confirm(`Bỏ ${items.length} đề xuất của ${lan}? Không tính vào khối lượng; bản đầy đủ vẫn giữ trong du-an.json (mục de_xuat_da_xu_ly).`)) return;
+      boDeXuat(chonLuot());
+    }));
+  nhom.append(hang);
+
+  const ul = phan("ul", "ds");
+  for (const d of items) {
+    const item = li(null, () => { S.chonDx = S.chonDx === d.id ? null : d.id; veDeXuat(); veSvg(); },
+      d.id === S.chonDx ? "dang-chon" : "");
+    const mau = phan("span", "mau mau-dx");
+    const ten = phan("span", "ten-dx", `${d.id} ${d.ten || TEN_LOAI[d.loai]}`);
+    ten.title = [d.ly_do, ...(d.canh_bao || [])].filter(Boolean).join("\n");
+    item.append(mau, ten);
+    if (d.do_tin_cay !== undefined && d.do_tin_cay !== null) {
+      const tc = phan("span", "tin-cay" + (d.do_tin_cay < 0.7 ? " thap" : ""), `${Math.round(d.do_tin_cay * 100)}%`);
+      tc.title = "Độ tin cậy do thuật toán chấm";
+      item.append(tc);
+    }
+    item.append(phan("span", "gia-tri", d.hien_thi),
+      nut("Duyệt", "nho", () => duyetDeXuat({ ma: [d.id] }, lan), "Duyệt đề xuất này thành phép đo"),
+      nut("Bỏ", "nho nguy-hiem", () => boDeXuat({ ma: [d.id] }), "Bỏ đề xuất này (không tính)"));
+    ul.append(item);
+    if (d.id === S.chonDx) {
+      const ct = phan("li", "chi-tiet-dx");
+      const dong = [];
+      if (d.ly_do) dong.push(d.ly_do);
+      if (d.diem_nghi_ngo && d.diem_nghi_ngo.length) dong.push(`${d.diem_nghi_ngo.length} điểm nghi ngờ (vòng xám), không đếm; xem trên bản vẽ, cần thì đếm tay.`);
+      if (d.dien_giai) dong.push(d.dien_giai);
+      for (const c of d.canh_bao || []) dong.push("Cảnh báo: " + c);
+      ct.textContent = dong.join("\n") || "Không có ghi chú.";
+      ul.append(ct);
+    }
+  }
+  nhom.append(ul);
+  return nhom;
+}
+
+async function duyetDeXuat(chon, lan) {
+  const body = Object.assign({ hang_muc: S.hmLan[lan] || null }, chon);
+  try {
+    const j = await api("POST", "/api/de-xuat/duyet", body);
+    const ds = j.ket_qua.phep_do || [];
+    const chuaGan = ds.filter((p) => !p.hang_muc).length;
+    S.chonDx = null;
+    veLai();
+    bao(`Đã duyệt ${j.ket_qua.so_da_duyet} đề xuất thành phép đo` + (chuaGan ? `; ${chuaGan} phép đo chưa gắn hạng mục.` : "."));
+  } catch (err) { bao(err.message, true); }
+}
+
+async function boDeXuat(chon) {
+  try {
+    const j = await api("POST", "/api/de-xuat/bo", chon);
+    S.chonDx = null;
+    veLai();
+    bao(`Đã bỏ ${j.ket_qua.so_da_bo} đề xuất.`);
+  } catch (err) { bao(err.message, true); }
+}
+
+// ------------------------------------------------------------------ bóc tự động
+function datBan(ban) {
+  document.body.classList.toggle("dang-chay", ban);
+  for (const b of document.querySelectorAll(".nut-tu-dong")) b.disabled = ban;
+}
+
+async function tuDong(viec, thamSo) {
+  if (!S.bv) throw new Error("Chọn một trang bản vẽ trước.");
+  if (S.dangChay) throw new Error(`Đang chạy "${TEN_VIEC[S.dangChay]}", đợi xong rồi làm tiếp.`);
+  S.dangChay = viec;
+  datBan(true);
+  bao(`Đang chạy: ${TEN_VIEC[viec]}...`);
+  try {
+    const j = await api("POST", "/api/tu-dong", Object.assign({ viec, ban_ve: S.bv, trang: S.trang }, thamSo || {}));
+    return j.ket_qua;
+  } finally {
+    S.dangChay = null;
+    datBan(false);
+  }
+}
+
+const motDoiTuong = (x) => (x && typeof x === "object" && !Array.isArray(x)) ? x : {};
+
+function ghiKetQua(viec, kq, loi) {
+  S.ketQua.unshift({ viec, kq: motDoiTuong(kq), loi, luc: new Date().toLocaleTimeString("vi-VN") });
+  S.ketQua = S.ketQua.slice(0, 4);
+  veKetQua();
+}
+
+function veKetQua() {
+  const box = $("#ket-qua-tu-dong");
+  box.replaceChildren();
+  if (!S.ketQua.length) return;
+  for (const { viec, kq, loi, luc } of S.ketQua) {
+    const the = phan("div", "kq-tu-dong" + (loi ? " co-loi" : ""));
+    the.append(phan("strong", null, `${TEN_VIEC[viec] || viec}${kq.lan ? " (" + kq.lan + ")" : ""}`), phan("span", "phu", " " + luc));
+    if (loi) the.append(phan("div", "muc-loi", loi));
+    const tomTat = kq.tom_tat || (kq.quyet_dinh === "hoi" ? "Chưa kết luận được, cần anh chị chọn." : "");
+    if (tomTat) the.append(phan("div", null, tomTat));
+    if (kq.ly_do && kq.ly_do !== tomTat) the.append(phan("div", "phu", kq.ly_do));
+    if (Array.isArray(kq.de_xuat)) the.append(phan("div", "phu", `${kq.de_xuat.length} đề xuất mới chờ duyệt.`));
+    for (const c of kq.canh_bao || []) the.append(phan("div", "canh-bao", typeof c === "string" ? c : JSON.stringify(c)));
+    box.append(the);
+  }
+  box.append(nut("Xóa thông báo", "nho", () => { S.ketQua = []; veKetQua(); }));
+}
+
+async function chayViec(viec, thamSo) {
+  try {
+    const kq = await tuDong(viec, thamSo);
+    ghiKetQua(viec, kq, null);
+    const o = motDoiTuong(kq);
+    bao(`${TEN_VIEC[viec]}: ${o.tom_tat || (Array.isArray(o.de_xuat) ? o.de_xuat.length + " đề xuất chờ duyệt" : "xong")}`);
+    if (o.lan) moThe("de-xuat");
+    return kq;
+  } catch (err) {
+    ghiKetQua(viec, null, err.message);
+    bao(`${TEN_VIEC[viec]}: ${err.message}`, true);
+    moThe("de-xuat");
+    return null;
+  }
+}
+
+function tenTyLe(qd) {
+  if (!qd) return null;
+  if (typeof qd === "string") return qd;
+  return qd.ty_le || (qd.mau_so ? `1:${qd.mau_so}` : null);
+}
+
+async function tuDocTyLe() {
+  if (!S.bv) { bao("Chọn một trang bản vẽ trước.", true); return; }
+  const kq = await chayViec("tu_doc_ty_le", { ap_dung: false });
+  if (!kq) return;
+  const qd = motDoiTuong(kq.quyet_dinh && typeof kq.quyet_dinh === "object" ? kq.quyet_dinh : kq);
+  const tl = tenTyLe(qd);
+  if (qd.quyet_dinh === "ap_dung" && tl) {
+    if (!confirm(`Tự đọc được tỷ lệ ${tl}.\n${qd.ly_do || ""}\n\nÁp dụng tỷ lệ này cho trang ${S.trang}?`)) return;
+    if (await chayViec("tu_doc_ty_le", { ap_dung: true })) bao(`Đã áp dụng tỷ lệ ${tl} cho trang ${S.trang}.`);
+    return;
+  }
+  const luaChon = (qd.lua_chon || []).map((x) => tenTyLe(x)).filter(Boolean);
+  const text = prompt(`Chưa kết luận được tỷ lệ của trang.\n${qd.ly_do || ""}\n` +
+    (luaChon.length ? `Tỷ lệ tìm thấy: ${luaChon.join(", ")}\n` : "") +
+    "Nhập tỷ lệ muốn dùng (ví dụ 1:100), hoặc Hủy để tự đo bằng 2 điểm:", luaChon[0] || "");
+  if (!text) return;
+  try {
+    await api("POST", "/api/ty-le", { ban_ve: S.bv, trang: S.trang, cach: "ty_le", ty_le: text, ap_dung_moi_trang: false });
+    bao(`Đã đặt tỷ lệ ${text} cho trang ${S.trang}.`);
+  } catch (err) { bao(err.message, true); }
+}
+
+async function demGiongMau(khung) {
+  const ten = prompt("Tên ký hiệu mẫu (ví dụ: Đèn ốp trần). Có thể để trống:", "");
+  if (ten === null) { S.khungTam = null; veSvg(); return; }
+  await chayViec("dem_giong_mau", { khung_mau: khung, ten, hang_muc: S.hmChon });
+  S.khungTam = null;
+  veSvg();
+}
+
+async function timPhong(diem) {
+  await chayViec("tim_phong", { diem, hang_muc: S.hmChon });
+}
+
+async function bocCaTrang() {
+  if (!S.bv) { bao("Chọn một trang bản vẽ trước.", true); return; }
+  const viec = [["dem_ky_hieu", {}], ["dem_cua", {}], ["tim_phong", { tat_ca: true }], ["vat_lieu_san", {}]];
+  let ok = 0;
+  for (const [v, ts] of viec) if (await chayViec(v, ts)) ok++;
+  moThe("de-xuat");
+  bao(`Bóc tự động cả trang: ${ok}/${viec.length} việc chạy xong. Xem và duyệt ở thẻ Đề xuất.`, ok < viec.length);
+}
+
+function oBang(c) {
+  if (c === null || c === undefined) return "";
+  if (typeof c === "object") return c.text ?? c.chu ?? c.noi_dung ?? JSON.stringify(c);
+  return String(c);
+}
+
+async function docBang() {
+  if (!S.bv) { bao("Chọn một trang bản vẽ trước.", true); return; }
+  const kq = await chayViec("doc_bang", {});
+  if (!kq) return;
+  const ds = Array.isArray(kq) ? kq : (kq.bang || kq.ds || []);
+  S.khungBang = ds.map((b) => b && b.khung).filter((k) => Array.isArray(k) && k.length === 4);
+  veSvg();
+  const box = $("#noi-dung-bang");
+  box.replaceChildren();
+  if (!ds.length) box.append(phan("p", null, "Không tìm thấy bảng kẻ ô nào trên trang."));
+  ds.forEach((b, i) => {
+    box.append(phan("h4", null, `${i + 1}. ${b.tieu_de || "Bảng không có tiêu đề"}`));
+    const tb = document.createElement("table");
+    tb.className = "bang-doc";
+    for (const hang of b.hang || []) {
+      const tr = document.createElement("tr");
+      for (const c of hang) tr.append(phan("td", null, oBang(c)));
+      tb.append(tr);
+    }
+    box.append(tb);
+  });
+  $("#hop-bang").showModal();
+}
+
 function veTyLe() {
   const el = $("#trang-thai-ty-le");
   if (!S.bv) { el.textContent = ""; return; }
@@ -385,7 +669,46 @@ function veSvg() {
     svgEl("line", { x1: t.diem_1[0], y1: t.diem_1[1], x2: t.diem_2[0], y2: t.diem_2[1], stroke: "#00a99d",
       "stroke-width": 2 * k, "stroke-dasharray": `${8 * k} ${4 * k}` }, svg);
   }
+  if (S.hienDx) for (const d of deXuatTrang()) veMotDeXuat(svg, d, k);
+  for (const b of S.khungBang) veKhung(svg, b, "#00a99d", k);
+  if (S.khungTam) veKhung(svg, hopBao(S.khungTam), CAM, k);
   veDangVe(svg, k);
+}
+
+function hopBao(hai) {
+  const [a, b] = hai;
+  return [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])];
+}
+
+function veKhung(svg, kh, mau, k) {
+  svgEl("rect", { x: kh[0], y: kh[1], width: kh[2] - kh[0], height: kh[3] - kh[1], fill: mau, "fill-opacity": 0.06,
+    stroke: mau, "stroke-width": 2 * k, "stroke-dasharray": `${6 * k} ${4 * k}`, "pointer-events": "none" }, svg);
+}
+
+// Đề xuất chờ duyệt: nét đứt màu cam; điểm nghi ngờ: vòng xám có dấu hỏi (không đếm).
+function veMotDeXuat(svg, d, k) {
+  const chon = d.id === S.chonDx;
+  const g = svgEl("g", { "data-dx": d.id, cursor: "pointer" }, svg);
+  const net = { stroke: CAM, "stroke-width": (chon ? 3.5 : 2) * k, "stroke-dasharray": `${7 * k} ${4 * k}`,
+    "stroke-linejoin": "round" };
+  if (d.loai === "dem") {
+    for (const p of d.diem) {
+      svgEl("circle", Object.assign({ cx: p[0], cy: p[1], r: (chon ? 11 : 9) * k, fill: CAM, "fill-opacity": chon ? 0.25 : 0.1 },
+        net, { "stroke-dasharray": `${3 * k} ${2.5 * k}` }), g);
+    }
+  } else if (d.loai === "dai") {
+    svgEl("polyline", Object.assign({ points: chuoiDiem(d.diem), fill: "none" }, net), g);
+  } else {
+    svgEl("polygon", Object.assign({ points: chuoiDiem(d.diem), fill: CAM, "fill-opacity": chon ? 0.2 : 0.07 }, net), g);
+    const c = trongTam(d.diem);
+    nhan(g, c[0], c[1], `${d.ten ? d.ten + ": " : ""}${d.hien_thi}`, CAM);
+  }
+  for (const p of d.diem_nghi_ngo || []) {
+    svgEl("circle", { cx: p[0], cy: p[1], r: 9 * k, fill: XAM, "fill-opacity": 0.12, stroke: XAM, "stroke-width": 2 * k,
+      "stroke-dasharray": `${3 * k} ${2.5 * k}` }, g);
+    const q = svgEl("text", { x: p[0], y: p[1] + 4 * k, fill: XAM, "font-size": 11 * k, "stroke-width": 3 * k, "text-anchor": "middle" }, g);
+    q.textContent = "?";
+  }
 }
 
 function veDangVe(svg, k) {
@@ -446,6 +769,7 @@ function vuaKhung() {
 
 function chonTrang(bv, trang) {
   S.bv = bv; S.trang = trang; S.chon = null; S.diem = []; S.w = 0;
+  S.chonDx = null; S.khungBang = []; S.khungTam = null;
   const anh = $("#anh");
   $("#trong").classList.remove("an");
   $("#trong").textContent = "Đang tạo ảnh trang...";
@@ -577,14 +901,13 @@ function ganSuKien() {
       bao("Đã đặt tỷ lệ.");
     } catch (err) { bao(err.message, true); }
   });
-  for (const b of document.querySelectorAll("[data-the]")) {
-    b.addEventListener("click", () => {
-      for (const x of document.querySelectorAll("[data-the]")) x.classList.toggle("dang-chon", x === b);
-      for (const s of document.querySelectorAll(".noi-dung-the")) s.classList.toggle("an", s.id !== "the-" + b.dataset.the);
-      if (b.dataset.the === "kiem-tra") kiemTra();
-    });
-  }
+  for (const b of document.querySelectorAll("[data-the]")) b.addEventListener("click", () => moThe(b.dataset.the));
   $("#nut-kiem-tra").addEventListener("click", kiemTra);
+  $("#nut-tu-doc-ty-le").addEventListener("click", tuDocTyLe);
+  $("#nut-boc-ca-trang").addEventListener("click", bocCaTrang);
+  $("#nut-doc-bang").addEventListener("click", docBang);
+  $("#hien-de-xuat").addEventListener("change", (e) => { S.hienDx = e.target.checked; veSvg(); });
+  $("#hop-bang").addEventListener("close", () => { S.khungBang = []; veSvg(); });
 
   $("#form-hang-muc").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -612,8 +935,18 @@ function ganSuKien() {
       khung.setPointerCapture(e.pointerId);
       return;
     }
+    if (S.cheDo === "mau" && e.button === 0 && !S.space) {
+      if (S.dangChay) return;
+      const p = diemAnh(e);
+      S.keo = { kieu: "khung" };
+      S.khungTam = [p, p];
+      khung.setPointerCapture(e.pointerId);
+      e.preventDefault();
+      return;
+    }
     if (e.button === 1 || (e.button === 0 && (S.cheDo === "chon" || S.space))) {
-      S.keo = { kieu: "xem", x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, di: 0 };
+      // giữ phần tử bị nhấp: sau setPointerCapture, pointerup trỏ về #khung chứ không phải nét SVG
+      S.keo = { kieu: "xem", x: e.clientX, y: e.clientY, tx: S.tx, ty: S.ty, di: 0, dich: e.target };
       khung.setPointerCapture(e.pointerId);
       khung.classList.add("keo");
       e.preventDefault();
@@ -634,6 +967,11 @@ function ganSuKien() {
       veSvg();
       return;
     }
+    if (S.keo && S.keo.kieu === "khung") {
+      S.khungTam = [S.khungTam[0], diemAnh(e)];
+      veSvg();
+      return;
+    }
     if (S.cheDo !== "chon" && S.diem.length) { S.chuot = diemAnh(e); veSvg(); }
   });
   khung.addEventListener("pointerup", async (e) => {
@@ -646,14 +984,34 @@ function ganSuKien() {
       await suaPhepDo(p.id, { diem: p.diem });
       return;
     }
+    if (keo.kieu === "khung") {
+      const kh = hopBao(S.khungTam);
+      if (kh[2] - kh[0] < 4 || kh[3] - kh[1] < 4) {
+        S.khungTam = null; veSvg();
+        bao("Khung quá nhỏ: kéo một khung ôm sát ký hiệu mẫu.", true);
+        return;
+      }
+      await demGiongMau(kh.map((v) => Math.round(v * 100) / 100));
+      return;
+    }
     if (keo.kieu === "xem" && keo.di < 4 && S.cheDo === "chon" && e.button === 0) {
-      const g = e.target.closest && e.target.closest("[data-id]");
+      const dich = keo.dich || e.target;
+      const dx = dich.closest && dich.closest("[data-dx]");
+      if (dx) {
+        S.chonDx = dx.dataset.dx;
+        moThe("de-xuat");
+        veLai();
+        return;
+      }
+      const g = dich.closest && dich.closest("[data-id]");
       S.chon = g ? g.dataset.id : null;
       veLai();
     }
   });
   khung.addEventListener("click", (e) => {
     if (!S.w || S.cheDo === "chon" || S.space || e.button !== 0) return;
+    if (S.cheDo === "mau") return;
+    if (S.cheDo === "phong") { if (!S.dangChay) timPhong(diemAnh(e)); return; }
     S.diem.push(diemAnh(e));
     if (S.cheDo === "ty_le" && S.diem.length === 2) { ketThuc(); return; }
     veSvg();
@@ -662,12 +1020,12 @@ function ganSuKien() {
   khung.addEventListener("contextmenu", (e) => { if (S.cheDo !== "chon") { e.preventDefault(); ketThuc(); } });
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.matches("input, textarea, select") || $("#hop-luu").open) return;
+    if (e.target.matches("input, textarea, select") || $("#hop-luu").open || $("#hop-bang").open) return;
     const r = khung.getBoundingClientRect();
-    const phim = { v: "chon", k: "ty_le", l: "dai", a: "dien_tich", t: "the_tich", c: "dem", o: "lo_mo" };
+    const phim = { v: "chon", k: "ty_le", l: "dai", a: "dien_tich", t: "the_tich", c: "dem", o: "lo_mo", m: "mau", p: "phong" };
     if (e.key === " ") { S.space = true; e.preventDefault(); return; }
     if (e.key === "Enter") { e.preventDefault(); ketThuc(); return; }
-    if (e.key === "Escape") { S.diem = []; veSvg(); return; }
+    if (e.key === "Escape") { S.diem = []; S.khungTam = null; S.keo = null; veSvg(); return; }
     if (e.key === "Backspace") { S.diem.pop(); veSvg(); e.preventDefault(); return; }
     if (e.key === "Delete" && phepDoChon()) { xoaPhepDo(phepDoChon()); return; }
     if (e.key === "+" || e.key === "=") { zoomTai(1.25, r.width / 2, r.height / 2); return; }

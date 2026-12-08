@@ -29,6 +29,27 @@ tong_hop_khoi_luong  ->  kiem_tra_du_an  ->  báo lỗi, cảnh báo cho ngườ
 xuat_excel  ->  báo đường dẫn tệp
 ```
 
+## Bóc tự động (PDF xuất từ CAD)
+
+Bản vẽ PDF xuất thẳng từ CAD thì nên chạy phần tự động trước, đo tay sau cho phần còn thiếu:
+
+```text
+muc_luc_ban_ve                          biết trang nào là mặt bằng nào, trang nào là bản scan
+tu_doc_ty_le (từng trang)               "ap_dung": hỏi người dùng rồi gọi lại ap_dung=true
+                                        "hoi": đưa các lựa chọn cho người dùng chọn, KHÔNG tự chọn
+dem_ky_hieu                             đếm theo bảng chú thích (điện, nước, thiết bị)
+dem_cua  +  doc_bang("thống kê cửa")    đối chiếu số cửa đếm được với bảng; lệch thì báo cả hai số
+tim_phong(tat_ca=true)                  diện tích phòng, so với diện tích ghi trên bản vẽ
+vat_lieu_san                            diện tích sàn theo mã vật liệu
+xem_trang (lớp phủ: cam = đề xuất, xám = nghi ngờ)  ->  mo_giao_dien_do để người dùng soát
+duyet_de_xuat / bo_de_xuat              chỉ xac_nhan=true khi người dùng đồng ý rõ
+```
+
+- Kết quả tự động là **đề xuất chờ duyệt**, chưa vào bảng khối lượng. Báo người dùng: số đếm, số điểm nghi ngờ, độ tin cậy, đề xuất nào lệch diện tích ghi.
+- Điểm nghi ngờ (xám) không được đếm. Nhắc người dùng xem từng điểm nghi ngờ trước khi duyệt.
+- Bản scan, chú thích vẽ khác cỡ, cửa không vẽ cung: tự động không làm được, chuyển sang `dem_giong_mau` (kéo khung quanh một ký hiệu trên mặt bằng) hoặc đo tay.
+- Khi duyệt, gắn hạng mục (`hang_muc`) để số vào đúng dòng công tác.
+
 ## Chọn loại phép đo
 
 | Công tác | Đơn vị | Loại phép đo | Ghi chú |

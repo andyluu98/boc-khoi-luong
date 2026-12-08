@@ -5,7 +5,13 @@ các dòng chi tiết, Đơn giá, Thành tiền, Ghi chú), bên dưới là c�
 Sheet "TongHop": một dòng mỗi hạng mục, khối lượng tham chiếu sang sheet chính.
 Sheet "Nguon": dự án, bản vẽ, tỷ lệ từng trang, thời điểm xuất, lưu ý.
 
-Đơn giá ghi [Chờ bổ sung]; Thành tiền là công thức, tự ra số khi kỹ sư điền đơn giá.
+Sheet "Dự toán" (chỉ khi người dùng đưa bảng đơn giá): mỗi hạng mục một dòng, khối lượng là công thức trỏ
+sang sheet TongHop, đơn giá VL, NC, M lấy nguyên từ bảng người dùng, thành tiền là công thức, tổng SUM.
+Hạng mục không ghép được giá ghi [Chờ bổ sung], không tính vào tổng, liệt kê ở cuối sheet. Không tự thêm
+thuế, chi phí chung, hao hụt, dự phòng.
+
+Không có bảng đơn giá thì Đơn giá ghi [Chờ bổ sung]; Thành tiền là công thức, tự ra số khi kỹ sư điền đơn giá.
+Đề xuất bóc tự động chưa duyệt không vào Excel; chỉ báo "còn N đề xuất chưa duyệt".
 Tệp đánh số NN_ trong thư mục đích và không bao giờ ghi đè.
 """
 
@@ -21,7 +27,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
-from . import do_luong, du_an, tong_hop
+from . import do_luong, du_an, du_toan, tong_hop
 
 FONT = "Times New Roman"
 THIN = Side(style="thin", color="808080")
@@ -38,6 +44,14 @@ _FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 COT = ["STT", "Mã hiệu", "Tên công tác", "Đơn vị", "Diễn giải", "Khối lượng", "Đơn giá", "Thành tiền", "Ghi chú, nguồn"]
 RONG = [6, 14, 46, 9, 60, 14, 14, 16, 40]
+
+SHEET_DU_TOAN = "Dự toán"
+COT_DU_TOAN = ["STT", "Mã hiệu", "Tên công tác", "Đơn vị", "Khối lượng", "Đơn giá vật liệu", "Đơn giá nhân công",
+               "Đơn giá máy", "Đơn giá", "Thành tiền vật liệu", "Thành tiền nhân công", "Thành tiền máy", "Thành tiền",
+               "Nguồn đơn giá, ghi chú"]
+RONG_DU_TOAN = [6, 14, 46, 9, 14, 14, 14, 14, 15, 16, 16, 16, 18, 48]
+DONG_DAU_DU_TOAN = 6  # dòng hạng mục đầu tiên của sheet Dự toán
+DONG_DAU_TONG_HOP = 4  # dòng hạng mục đầu tiên của sheet TongHop
 
 
 def _slug(text: str) -> str:
@@ -112,12 +126,18 @@ def nguon_phep_do(data: dict[str, Any], p: dict[str, Any]) -> str:
     return f"{ten}, trang {p['trang']} ({p['id']})"
 
 
-def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
+def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None, bang_don_gia: str | None = None,
+         sheet_don_gia: str | None = None) -> dict[str, Any]:
+    """Xuất tệp Excel mới (không ghi đè). `bang_don_gia`: đường dẫn tuyệt đối tệp .xlsx/.csv đơn giá người
+    dùng cung cấp; có thì thêm sheet "Dự toán". `sheet_don_gia`: tên sheet chứa bảng (bỏ trống: tự tìm)."""
     goc = du_an.kiem_thu_muc(thu_muc_du_an)
     data = du_an.doc(goc)
     kq = tong_hop.tinh(data)
     kiem = tong_hop.kiem_tra(data, goc)
     dich = kiem_thu_muc_xuat(thu_muc_xuat, goc / "xuat-excel")
+    bang = du_toan.doc_bang_don_gia(bang_don_gia, sheet_don_gia) if bang_don_gia else None
+    ghep = {x["id"]: x for x in du_toan.ghep_don_gia(kq["theo_hang_muc"], bang)} if bang else {}
+    dong_du_toan = {g["id"]: DONG_DAU_DU_TOAN + i for i, g in enumerate(kq["theo_hang_muc"])}
 
     wb = Workbook()
     ws = wb.active
@@ -160,7 +180,11 @@ def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
             _o(ws, r0, 3, _chu(g["ten"]), bold=True, wrap=True)
             _o(ws, r0, 4, _chu(g["don_vi"]), bold=True).alignment = Alignment(horizontal="center", vertical="top")
             _o(ws, r0, 5, "")
-            _o(ws, r0, 7, CHO_BO_SUNG, fill=INPUT_FILL)
+            if ghep.get(g["id"], {}).get("gia"):
+                # đơn giá sống, trỏ sang sheet Dự toán (sửa giá ở đó thì bảng này đổi theo)
+                _o(ws, r0, 7, f"='{SHEET_DU_TOAN}'!I{dong_du_toan[g['id']]}", fmt=TIEN, cong_thuc=True)
+            else:
+                _o(ws, r0, 7, CHO_BO_SUNG, fill=INPUT_FILL)
             hm = next(h for h in data["hang_muc"] if h["id"] == g["id"])
             ghi_chu = [_chu(hm.get("ghi_chu"))] if hm.get("ghi_chu") else []
             row += 1
@@ -236,6 +260,8 @@ def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
     _o(th, r, 7, f"=SUM(G4:G{r - 1})" if r > 4 else 0, bold=True, fmt=TIEN, cong_thuc=True)
     th.freeze_panes = "A4"
 
+    du_toan_kq = _sheet_du_toan(wb, data, kq, bang, ghep) if bang else None
+
     # ---- Nguồn
     ng = wb.create_sheet("Nguon")
     ng.column_dimensions["A"].width = 30
@@ -251,6 +277,13 @@ def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
         ("Mã hiệu, đơn giá", f"{CHO_BO_SUNG}: kỹ sư điền theo định mức, đơn giá đơn vị áp dụng. Công cụ không tự điền."),
         ("Kiểm tra trước khi xuất", f"{kiem['so_loi']} lỗi, {kiem['so_canh_bao']} cảnh báo, {kiem['so_nhac']} nhắc. {kiem['ket_luan']}"),
     ]
+    if bang:
+        dong.append(("Bảng đơn giá", (
+            f"Tệp người dùng cung cấp: {bang['tep']} (sheet {bang['sheet']}, dòng tiêu đề {bang['dong_tieu_de']}). "
+            f"{du_toan_kq['so_hang_muc_co_gia']}/{len(kq['theo_hang_muc'])} hạng mục ghép được giá; "
+            f"{len(bang['loi'])} dòng lỗi trong bảng. Sheet '{SHEET_DU_TOAN}' chưa gồm thuế, chi phí chung, "
+            "hao hụt, dự phòng.")))
+    tb_de_xuat = tong_hop.thong_bao_de_xuat(data)
     for bv in data["ban_ve"]:
         for so, tt in sorted(bv["trang"].items(), key=lambda x: int(x[0])):
             ty_le = tt.get("ty_le")
@@ -274,10 +307,133 @@ def xuat(thu_muc_du_an: str, thu_muc_xuat: str | None = None) -> dict[str, Any]:
     tmp = dest.with_suffix(".tmp.xlsx")
     wb.save(tmp)
     tmp.replace(dest)
-    return {
+    out = {
         "tep": str(dest),
         "so_hang_muc": len(kq["theo_hang_muc"]),
         "so_phep_do": len(kq["phep_do"]),
         "dong_cuoi_bang": dong_cuoi_bang,
         "kiem_tra": {"so_loi": kiem["so_loi"], "so_canh_bao": kiem["so_canh_bao"], "ket_luan": kiem["ket_luan"]},
+        "so_de_xuat_chua_duyet": kq["so_de_xuat_chua_duyet"],
+    }
+    if tb_de_xuat:
+        out["canh_bao_de_xuat"] = tb_de_xuat
+    if du_toan_kq is not None:
+        out["du_toan"] = du_toan_kq
+    return out
+
+
+def _sheet_du_toan(wb, data: dict[str, Any], kq: dict[str, Any], bang: dict[str, Any],
+                   ghep: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Sheet "Dự toán": khối lượng trỏ sang TongHop, đơn giá từ bảng người dùng, thành tiền và tổng là công thức."""
+    ws = wb.create_sheet(SHEET_DU_TOAN)
+    ws.cell(row=1, column=1, value=f"BẢNG DỰ TOÁN THEO ĐƠN GIÁ NGƯỜI DÙNG CUNG CẤP: {_chu(data['ten'])}").font = Font(
+        name=FONT, bold=True, size=14)
+    ws.cell(row=1, column=1).data_type = "s"
+    ws.cell(row=2, column=1, value=(
+        f"Khối lượng lấy từ sheet TongHop; đơn giá lấy nguyên từ tệp {Path(bang['tep']).name}. Thành tiền = khối lượng "
+        f"x đơn giá. Hạng mục chưa có giá ghi {CHO_BO_SUNG}, không tính vào tổng. Chưa gồm thuế, chi phí chung, "
+        "hao hụt, dự phòng.")).font = Font(name=FONT, italic=True, size=10)
+    ws.cell(row=2, column=1).data_type = "s"
+    for c, ten in enumerate(COT_DU_TOAN, start=1):
+        _o(ws, 4, c, ten, bold=True, fill=HEADER_FILL, wrap=True).alignment = Alignment(
+            horizontal="center", vertical="center", wrap_text=True)
+        _o(ws, 5, c, f"({c})", italic=True).alignment = Alignment(horizontal="center")
+    for c, w in enumerate(RONG_DU_TOAN, start=1):
+        ws.column_dimensions[get_column_letter(c)].width = w
+
+    ten_tep = Path(bang["tep"]).name
+    thieu: list[dict[str, Any]] = []
+    co_gia = 0
+    tong_python = 0.0
+    r = DONG_DAU_DU_TOAN
+    for i, g in enumerate(kq["theo_hang_muc"]):
+        r = DONG_DAU_DU_TOAN + i
+        r_th = DONG_DAU_TONG_HOP + i
+        gh = ghep[g["id"]]
+        gia = gh["gia"]
+        _o(ws, r, 1, i + 1).alignment = Alignment(horizontal="center", vertical="top")
+        ma = _chu(g["ma_hieu"]) or (_chu(gia["ma_hieu"]) if gia else "")
+        _o(ws, r, 2, ma or CHO_BO_SUNG, fill=None if ma else INPUT_FILL)
+        _o(ws, r, 3, _chu(g["ten"]), wrap=True)
+        _o(ws, r, 4, _chu(g["don_vi"])).alignment = Alignment(horizontal="center", vertical="top")
+        _o(ws, r, 5, f"='TongHop'!E{r_th}", fmt=SO, cong_thuc=True)
+        ghi_chu = []
+        if gia:
+            co_gia += 1
+            if gia["co_thanh_phan"]:
+                for c, k in ((6, "vat_lieu"), (7, "nhan_cong"), (8, "may")):
+                    _o(ws, r, c, gia[k], fmt=TIEN)
+                _o(ws, r, 9, f"=SUM(F{r}:H{r})", fmt=TIEN, cong_thuc=True)
+                for c, cg in ((10, "F"), (11, "G"), (12, "H")):
+                    _o(ws, r, c, f"=E{r}*{cg}{r}", fmt=TIEN, cong_thuc=True)
+            else:
+                for c in (6, 7, 8, 10, 11, 12):
+                    _o(ws, r, c, None, fmt=TIEN)
+                _o(ws, r, 9, gia["don_gia"], fmt=TIEN)
+                ghi_chu.append("bảng chỉ ghi đơn giá tổng, không tách VL, NC, M")
+            _o(ws, r, 13, f"=E{r}*I{r}", bold=True, fmt=TIEN, cong_thuc=True)
+            ghi_chu.insert(0, f"{ten_tep}, sheet {bang['sheet']}, dòng {gia['dong']} "
+                              f"(khớp theo {'mã hiệu' if gh['khop_theo'] == 'ma_hieu' else 'tên công tác'})")
+            if g["khoi_luong"] is not None:
+                tong_python += g["khoi_luong"] * gia["don_gia"]
+            else:
+                ghi_chu.append(f"{CAN_XAC_NHAN}: chưa có phép đo")
+        else:
+            for c in (6, 7, 8, 9):
+                _o(ws, r, c, CHO_BO_SUNG, fill=INPUT_FILL)
+            for c, cg in ((10, "F"), (11, "G"), (12, "H")):
+                _o(ws, r, c, f'=IF(ISNUMBER({cg}{r}),E{r}*{cg}{r},"")', fmt=TIEN, cong_thuc=True)
+            _o(ws, r, 13, f'=IF(ISNUMBER(I{r}),E{r}*I{r},"{CHO_BO_SUNG}")', bold=True, fmt=TIEN, cong_thuc=True)
+            ghi_chu.append(gh["ly_do"])
+            thieu.append({"id": g["id"], "ten": g["ten"], "don_vi": g["don_vi"], "ly_do": gh["ly_do"]})
+        _o(ws, r, 14, _chu("; ".join(ghi_chu)), wrap=True)
+
+    cuoi = DONG_DAU_DU_TOAN + len(kq["theo_hang_muc"]) - 1
+    r_tong = cuoi + 1
+    for c in range(1, len(COT_DU_TOAN) + 1):
+        _o(ws, r_tong, c, "", fill=GROUP_FILL)
+    _o(ws, r_tong, 3, "TỔNG CỘNG (chỉ cộng các hạng mục đã có đơn giá)", bold=True, fill=GROUP_FILL)
+    for c in (10, 11, 12, 13):
+        col = get_column_letter(c)
+        val = f"=SUM({col}{DONG_DAU_DU_TOAN}:{col}{cuoi})" if cuoi >= DONG_DAU_DU_TOAN else 0
+        _o(ws, r_tong, c, val, bold=True, fmt=TIEN, fill=GROUP_FILL, cong_thuc=True)
+
+    r = r_tong + 2
+    _o(ws, r, 3, "Chưa gồm thuế GTGT, chi phí chung, thu nhập chịu thuế tính trước, hao hụt, dự phòng: công cụ "
+                 "không tự thêm. Kỹ sư bổ sung theo quy định áp dụng.", italic=True, wrap=True)
+    r += 2
+    if thieu:
+        _o(ws, r, 3, f"HẠNG MỤC CHƯA CÓ ĐƠN GIÁ ({len(thieu)}, không tính vào tổng)", bold=True, fill=GROUP_FILL)
+        r += 1
+        for t in thieu:
+            _o(ws, r, 2, CHO_BO_SUNG, fill=INPUT_FILL)
+            _o(ws, r, 3, _chu(f"{t['ten']} ({t['don_vi']})"), wrap=True)
+            _o(ws, r, 14, _chu(t["ly_do"]), wrap=True)
+            r += 1
+        r += 1
+    van_de = [x["noi_dung"] for x in bang["loi"]] + list(bang["canh_bao"])
+    if van_de:
+        _o(ws, r, 3, f"VẤN ĐỀ TRONG BẢNG ĐƠN GIÁ ({len(van_de)}, {CAN_XAC_NHAN})", bold=True, fill=GROUP_FILL)
+        r += 1
+        for text in van_de:
+            _o(ws, r, 3, _chu(text), wrap=True)
+            r += 1
+    ws.freeze_panes = "A6"
+    ws.print_title_rows = "4:5"
+    ws.page_setup.orientation = "landscape"
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    return {
+        "sheet": SHEET_DU_TOAN,
+        "tep_don_gia": bang["tep"],
+        "sheet_don_gia": bang["sheet"],
+        "so_dong_gia_doc_duoc": bang["so_dong_doc_duoc"],
+        "so_hang_muc_co_gia": co_gia,
+        "dong_tong": r_tong,
+        "tong_tinh_lai": tong_python,
+        "ghi_chu_tong": "Tổng tính lại bằng Python trên số đầy đủ để đối chiếu; số trong Excel là công thức sống.",
+        "thieu_gia": thieu,
+        "loi_bang_gia": bang["loi"],
+        "canh_bao_bang_gia": bang["canh_bao"],
     }
