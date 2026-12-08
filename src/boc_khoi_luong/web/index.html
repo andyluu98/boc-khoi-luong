@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bóc khối lượng: giao diện đo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="dau">
+  <strong>Bóc khối lượng</strong>
+  <span id="ten-du-an"></span>
+  <span id="thong-bao" role="status" aria-live="polite"></span>
+</header>
+
+<aside id="trai">
+  <section>
+    <h2>Bản vẽ</h2>
+    <ul id="ds-ban-ve" class="ds"></ul>
+  </section>
+  <section>
+    <h2>Hạng mục <small>(chọn để gắn cho phép đo mới)</small></h2>
+    <ul id="ds-hang-muc" class="ds"></ul>
+    <form id="form-hang-muc" class="form-nho" autocomplete="off">
+      <input name="ten" placeholder="Tên công tác, ví dụ: Bê tông sàn tầng 2" required>
+      <div class="hang">
+        <input name="don_vi" placeholder="Đơn vị" list="ds-don-vi" required>
+        <input name="ma_hieu" placeholder="Mã hiệu (tùy chọn)">
+      </div>
+      <input name="nhom" placeholder="Nhóm (tùy chọn): Móng, Khung, Hoàn thiện">
+      <button type="submit">Thêm hạng mục</button>
+    </form>
+    <datalist id="ds-don-vi">
+      <option value="m"><option value="m2"><option value="m3"><option value="100m2"><option value="100m3">
+      <option value="cái"><option value="bộ"><option value="cọc">
+    </datalist>
+  </section>
+</aside>
+
+<main id="giua">
+  <div id="thanh-cong-cu" role="toolbar" aria-label="Công cụ đo">
+    <button data-che-do="chon" title="Chọn, kéo để di chuyển bản vẽ (phím V)">Chọn</button>
+    <button data-che-do="ty_le" title="Hiệu chỉnh tỷ lệ bằng 2 điểm đã biết khoảng cách (phím K)">Tỷ lệ 2 điểm</button>
+    <button id="nut-ty-le-so" title="Nhập tỷ lệ bản vẽ, ví dụ 1:100">Tỷ lệ 1:N</button>
+    <span class="ngan"></span>
+    <button data-che-do="dai" title="Đo dài, đường gấp khúc (phím L)">Dài</button>
+    <button data-che-do="dien_tich" title="Đo diện tích đa giác (phím A)">Diện tích</button>
+    <button data-che-do="the_tich" title="Thể tích = diện tích x chiều cao (phím T)">Thể tích</button>
+    <button data-che-do="dem" title="Đếm: mỗi cú nhấp một cái (phím C)">Đếm</button>
+    <button data-che-do="lo_mo" title="Vẽ lỗ mở trừ vào phép đo diện tích đang chọn (phím O)">Lỗ mở</button>
+    <span class="ngan"></span>
+    <button id="nut-thu-nho" title="Thu nhỏ (phím -)">-</button>
+    <span id="muc-zoom">100%</span>
+    <button id="nut-phong-to" title="Phóng to (phím +)">+</button>
+    <button id="nut-vua-khung" title="Vừa khung (phím 0)">Vừa khung</button>
+    <span class="ngan"></span>
+    <span id="trang-thai-ty-le"></span>
+  </div>
+  <div id="huong-dan"></div>
+  <div id="khung" tabindex="0">
+    <div id="lop">
+      <img id="anh" alt="Ảnh trang bản vẽ" draggable="false">
+      <svg id="ve" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+    <div id="trong">Chọn một bản vẽ bên trái để bắt đầu.</div>
+  </div>
+</main>
+
+<aside id="phai">
+  <nav id="the" role="tablist">
+    <button data-the="phep-do" class="dang-chon" role="tab">Phép đo</button>
+    <button data-the="tong-hop" role="tab">Tổng hợp</button>
+    <button data-the="kiem-tra" role="tab">Kiểm tra</button>
+  </nav>
+  <section id="the-phep-do" class="noi-dung-the">
+    <div id="chi-tiet"></div>
+    <h2>Trên trang này</h2>
+    <ul id="ds-phep-do" class="ds"></ul>
+  </section>
+  <section id="the-tong-hop" class="noi-dung-the an">
+    <table id="bang-tong-hop"><thead><tr><th>Hạng mục</th><th>ĐV</th><th>Khối lượng</th></tr></thead><tbody></tbody></table>
+    <p class="phu">Số do chương trình tính từ tọa độ đo và tỷ lệ; Excel xuất bằng Claude (công cụ xuat_excel).</p>
+  </section>
+  <section id="the-kiem-tra" class="noi-dung-the an">
+    <button id="nut-kiem-tra">Kiểm tra lại</button>
+    <div id="ket-qua-kiem-tra"></div>
+  </section>
+</aside>
+
+<dialog id="hop-luu">
+  <form method="dialog" id="form-luu" autocomplete="off">
+    <!-- nút mặc định bị khóa: phím Enter trong ô nhập không tự đóng hộp -->
+    <button type="submit" disabled class="an" tabindex="-1" aria-hidden="true"></button>
+    <h3 id="tieu-de-luu">Lưu phép đo</h3>
+    <p id="tam-tinh" class="phu"></p>
+    <label>Tên phép đo <input name="ten" placeholder="Ví dụ: Sàn trục 1-3"></label>
+    <label>Hạng mục <select name="hang_muc"></select></label>
+    <div class="hang">
+      <label class="chi-dai chi-the-tich">Chiều cao (m) <input name="chieu_cao" type="number" step="any" min="0"></label>
+      <label class="chi-dai">Dày (m) <input name="day" type="number" step="any" min="0"></label>
+      <label>Hệ số <input name="he_so" type="number" step="any" min="0" value="1"></label>
+    </div>
+    <label class="chi-dai chi-dien-tich chi-the-tich">Trừ theo kích thước (mỗi dòng: tên; rộng; cao; số lượng, đơn vị m)
+      <textarea name="tru" rows="2" placeholder="D1; 0.9; 2.2; 2"></textarea></label>
+    <label>Ghi chú <input name="ghi_chu"></label>
+    <p class="phu">Chiều cao, độ dày, kích thước trừ tính bằng mét. Hệ số: ví dụ 2 cho trát hai mặt.</p>
+    <div class="nut-hop">
+      <button value="huy" formnovalidate>Hủy</button>
+      <button value="luu" class="chinh">Lưu</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
