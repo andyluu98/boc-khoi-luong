@@ -14,7 +14,7 @@ def test_skill_co_frontmatter_va_ghi_nguon():
         text = (s / "SKILL.md").read_text(encoding="utf-8")
         m = re.match(r"---\nname: ([a-z0-9-]+)\ndescription: (.+?)\n---\n", text, re.S)
         assert m and m.group(1) == s.name, s.name
-        assert "—" not in text and "–" not in text, s.name
+        assert chr(0x2014) not in text and chr(0x2013) not in text, s.name  # không dùng gạch dài
         if DDC in text:
             so_ddc += 1
             assert "MIT" in text and "NOTICE.md" in text
